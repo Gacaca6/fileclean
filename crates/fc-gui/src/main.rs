@@ -1,7 +1,6 @@
 // No console window in release builds.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use eframe::App as _;
 use fc_gui::{egui, FileCleanApp};
 use std::sync::Arc;
 
