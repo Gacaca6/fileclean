@@ -81,7 +81,14 @@ impl Thumbnails {
 }
 
 fn decode(path: &Path) -> Option<ColorImage> {
-    let img = image::open(path).ok()?;
+    // Opened without touching "last opened", so showing a thumbnail does not
+    // make the file look recently used on the next scan.
+    let file = fc_core::sys::open_quiet(path).ok()?;
+    let img = image::ImageReader::new(std::io::BufReader::new(file))
+        .with_guessed_format()
+        .ok()?
+        .decode()
+        .ok()?;
     let t = img.thumbnail(420, 420).to_rgba8();
     let size = [t.width() as usize, t.height() as usize];
     Some(ColorImage::from_rgba_unmultiplied(size, t.as_raw()))

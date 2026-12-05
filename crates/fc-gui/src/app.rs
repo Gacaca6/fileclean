@@ -9,7 +9,7 @@ use eframe::egui::{
     Ui, Vec2,
 };
 use fc_core::journal::undo_moves;
-use fc_core::util::{human_age, human_bytes};
+use fc_core::util::{human_age, human_ago, human_bytes, human_old};
 use fc_core::{
     decide, execute, find_sprawl, projects::ARCHIVE_DIR, scan, sys, Candidate, Decision,
     DeleteMode, ExecutionPlan, InstalledApps, Journal, JournalEntry, Kind, Outcome, PlannedAction,
@@ -1145,7 +1145,7 @@ impl FileCleanApp {
                                 p.text(
                                     rect.right_center() - vec2(88.0, 0.0),
                                     Align2::RIGHT_CENTER,
-                                    format!("{} old", human_age(it.c.age_days(now))),
+                                    human_old(it.c.age_days(now)),
                                     regular(12.0),
                                     MUTED,
                                 );
@@ -1499,7 +1499,7 @@ impl FileCleanApp {
         p.text(
             egui::pos2(rect.right() - 4.0, cy + 12.0),
             Align2::RIGHT_CENTER,
-            format!("{} old", human_age(item.c.age_days(now))),
+            human_old(item.c.age_days(now)),
             regular(12.0),
             MUTED,
         );
@@ -1760,7 +1760,7 @@ impl FileCleanApp {
                         }
                         row(
                             "Modified",
-                            format!("{} ago", human_age(item.c.age_days(now))),
+                            human_ago(item.c.age_days(now)),
                         );
                         row(
                             "Last opened",
@@ -1770,7 +1770,7 @@ impl FileCleanApp {
                                         .duration_since(t)
                                         .map(|d| d.as_secs_f64() / 86_400.0)
                                         .unwrap_or(0.0);
-                                    format!("{} ago", human_age(d))
+                                    human_ago(d)
                                 }
                                 None => "Not recorded".to_string(),
                             },
@@ -1962,7 +1962,7 @@ impl FileCleanApp {
                         p.text(
                             egui::pos2(x0 + col[2], cy),
                             Align2::LEFT_CENTER,
-                            format!("{} ago", human_age(idle)),
+                            human_ago(idle),
                             regular(13.0),
                             if idle < 14.0 { TEXT } else { MUTED },
                         );

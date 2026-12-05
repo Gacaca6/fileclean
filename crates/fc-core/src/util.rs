@@ -42,6 +42,26 @@ pub fn human_age(days: f64) -> String {
     }
 }
 
+/// "3 days ago", or "just now" (never "just now ago").
+pub fn human_ago(days: f64) -> String {
+    let a = human_age(days);
+    if a == "just now" {
+        a
+    } else {
+        format!("{a} ago")
+    }
+}
+
+/// "3 days old", or "today" for anything under a day.
+pub fn human_old(days: f64) -> String {
+    let a = human_age(days);
+    if a == "just now" {
+        "today".to_string()
+    } else {
+        format!("{a} old")
+    }
+}
+
 pub fn unix_now() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -67,5 +87,9 @@ mod tests {
         assert_eq!(human_age(1.5), "1 day");
         assert_eq!(human_age(45.0), "1 month");
         assert_eq!(human_age(800.0), "2 years");
+        assert_eq!(human_ago(0.01), "just now");
+        assert_eq!(human_ago(3.2), "3 days ago");
+        assert_eq!(human_old(0.01), "today");
+        assert_eq!(human_old(45.0), "1 month old");
     }
 }

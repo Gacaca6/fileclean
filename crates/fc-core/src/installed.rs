@@ -108,9 +108,10 @@ impl InstalledApps {
         if q.is_empty() {
             return None;
         }
-        // A lone short token ("go", "qt") matches too much.
+        // A lone short token ("go", "qt") matches too much, so it only
+        // counts when an installed app has exactly that name ("Git").
         if q.len() == 1 && q[0].len() < 4 {
-            return None;
+            return self.apps.iter().find(|app| app.tokens == q);
         }
         self.apps
             .iter()
@@ -172,8 +173,13 @@ mod tests {
         let a = apps();
         assert!(a.find("GoogleDriveSetup.exe").is_none());
         assert!(
-            a.find("Git").is_none(),
-            "short single tokens are too ambiguous"
+            a.find("Go").is_none(),
+            "short single tokens only match an app with exactly that name"
+        );
+        assert_eq!(
+            a.find("Git-2.47.0-64-bit.exe").map(|x| x.name.as_str()),
+            Some("Git"),
+            "an exact one-word name still matches"
         );
         assert!(a.find("setup.exe").is_none());
     }

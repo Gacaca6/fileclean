@@ -3,7 +3,6 @@
 
 use crate::installed::InstalledApps;
 use crate::model::{Candidate, InstallStatus, Kind};
-use std::fs::File;
 use std::io::Read;
 use std::path::Path;
 use std::time::SystemTime;
@@ -73,7 +72,7 @@ impl<'a> FileEntry<'a> {
 }
 
 fn read_head(path: &Path, limit: u64) -> Option<Vec<u8>> {
-    let f = File::open(path).ok()?;
+    let f = crate::sys::open_quiet(path).ok()?;
     let mut buf = Vec::new();
     f.take(limit).read_to_end(&mut buf).ok()?;
     Some(buf)
@@ -315,15 +314,17 @@ pub fn classify_screenshot(e: &FileEntry) -> Option<Candidate> {
 
     let mut dims = None;
     if !e.cloud_only {
-        if let Ok(sz) = imagesize::size(e.path) {
-            let (w, h) = (sz.width as u32, sz.height as u32);
-            dims = Some((w, h));
-            if DISPLAY_SIZES.contains(&(w, h)) {
-                conf += 0.2;
-                reasons.push(format!("Exactly a screen resolution ({w}×{h})"));
+        // One read of the first 256 KB gives both the image size and any
+        // EXIF block, without touching the file's last-access time.
+        if let Some(head) = read_head(e.path, 256 * 1024) {
+            if let Ok(sz) = imagesize::blob_size(&head) {
+                let (w, h) = (sz.width as u32, sz.height as u32);
+                dims = Some((w, h));
+                if DISPLAY_SIZES.contains(&(w, h)) {
+                    conf += 0.2;
+                    reasons.push(format!("Exactly a screen resolution ({w}×{h})"));
+                }
             }
-        }
-        if let Some(head) = read_head(e.path, 64 * 1024) {
             let camera = match e.ext.as_str() {
                 "jpg" | "jpeg" => contains(&head, b"Exif\0\0"),
                 "png" => contains(&head, b"eXIf"),

@@ -4,7 +4,7 @@
 use anyhow::{bail, Context, Result};
 use clap::{Parser, Subcommand, ValueEnum};
 use fc_core::journal::undo_moves;
-use fc_core::util::{human_age, human_bytes};
+use fc_core::util::{human_age, human_ago, human_bytes};
 use fc_core::*;
 use std::io::{BufRead, Write};
 use std::path::PathBuf;
@@ -305,10 +305,10 @@ fn cmd_projects(args: ScanArgs, json: bool) -> Result<()> {
             .map(|d| d.as_secs_f64() / 86_400.0)
             .unwrap_or(0.0);
         println!(
-            "{:<28} {:<14} active {:>9} ago  {:>9} build files{}  {}",
+            "{:<28} {:<14} active {:>13}  {:>9} build files{}  {}",
             p.name,
             p.stacks.join("+"),
-            human_age(idle),
+            human_ago(idle),
             human_bytes(p.artifact_bytes),
             if p.has_git { "  git" } else { "     " },
             p.path.display()

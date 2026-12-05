@@ -337,3 +337,34 @@ fn cancelling_stops_the_scan() {
     assert!(r.stats.cancelled);
     assert!(r.candidates.is_empty());
 }
+
+/// Reading a screenshot's header must not count as the user opening it,
+/// otherwise every scan would hide what the previous scan recommended.
+#[test]
+fn scanning_does_not_change_last_opened() {
+    let t = standard_tree();
+    let shots: Vec<_> = [
+        "Screenshots/Screenshot 2026-01-04 101010.png",
+        "Downloads/image (3).png",
+        "Downloads/AcmeStudioSetup-x64.exe",
+    ]
+    .iter()
+    .map(|p| t.root.join(p))
+    .collect();
+    let long_ago = SystemTime::now() - std::time::Duration::from_secs(60 * DAY);
+    for p in &shots {
+        let f = fs::OpenOptions::new().write(true).open(p).unwrap();
+        f.set_times(fs::FileTimes::new().set_accessed(long_ago))
+            .unwrap();
+    }
+    let before: Vec<_> = shots
+        .iter()
+        .map(|p| fs::metadata(p).unwrap().accessed().unwrap())
+        .collect();
+    run_scan(&t.root);
+    run_scan(&t.root);
+    for (p, b) in shots.iter().zip(before) {
+        let after = fs::metadata(p).unwrap().accessed().unwrap();
+        assert_eq!(after, b, "scan changed last-access time of {}", p.display());
+    }
+}

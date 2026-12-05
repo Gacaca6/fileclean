@@ -1,7 +1,63 @@
 //! Operating-system specifics: registry, file attributes, known folders.
 
-use std::fs::Metadata;
-use std::path::PathBuf;
+use std::fs::{File, Metadata};
+use std::path::{Path, PathBuf};
+
+/// Open a file for reading without changing its last-access time.
+///
+/// Windows updates "last opened" whenever a file is read, so reading a
+/// screenshot's header during a scan would make the next scan think the user
+/// had just opened it. `SetFileTime` with an all-ones access time tells NTFS
+/// not to update it for reads through this handle. Falls back to a plain
+/// open where that is not allowed.
+pub fn open_quiet(path: &Path) -> std::io::Result<File> {
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        use std::os::windows::io::AsRawHandle;
+
+        #[repr(C)]
+        struct FileTime {
+            low: u32,
+            high: u32,
+        }
+        #[link(name = "kernel32")]
+        extern "system" {
+            fn SetFileTime(
+                file: *mut std::ffi::c_void,
+                creation: *const FileTime,
+                access: *const FileTime,
+                write: *const FileTime,
+            ) -> i32;
+        }
+        const GENERIC_READ: u32 = 0x8000_0000;
+        const FILE_WRITE_ATTRIBUTES: u32 = 0x0100;
+        // FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE
+        const SHARE_ALL: u32 = 0x7;
+        if let Ok(f) = std::fs::OpenOptions::new()
+            .access_mode(GENERIC_READ | FILE_WRITE_ATTRIBUTES)
+            .share_mode(SHARE_ALL)
+            .open(path)
+        {
+            let keep = FileTime {
+                low: u32::MAX,
+                high: u32::MAX,
+            };
+            // SAFETY: the handle is open for the lifetime of `f`, and the
+            // null pointers mean "leave this time unchanged".
+            unsafe {
+                SetFileTime(
+                    f.as_raw_handle(),
+                    std::ptr::null(),
+                    &keep,
+                    std::ptr::null(),
+                );
+            }
+            return Ok(f);
+        }
+    }
+    File::open(path)
+}
 
 /// `FILE_ATTRIBUTE_OFFLINE | FILE_ATTRIBUTE_RECALL_ON_OPEN | FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS`
 #[cfg(windows)]
