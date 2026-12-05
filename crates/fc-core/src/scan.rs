@@ -31,7 +31,11 @@ impl ScanOptions {
 
 #[derive(Debug, Clone)]
 pub enum ScanEvent {
-    Progress { files: u64, dirs: u64, current: PathBuf },
+    Progress {
+        files: u64,
+        dirs: u64,
+        current: PathBuf,
+    },
     Found(Candidate),
 }
 
@@ -168,7 +172,8 @@ pub fn scan(
                 });
             }
 
-            if let (Some(stack), Some(parent)) = (projects::marker_for_file(&lower), path.parent()) {
+            if let (Some(stack), Some(parent)) = (projects::marker_for_file(&lower), path.parent())
+            {
                 collector.mark_stack(parent, stack);
             }
 

@@ -6,8 +6,8 @@ pub mod theme;
 mod thumbs;
 pub mod widgets;
 
-pub use eframe::egui;
 pub use app::FileCleanApp;
+pub use eframe::egui;
 
 /// Window/taskbar icon drawn in code: teal→violet tile with a sparkle.
 pub fn app_icon() -> egui::IconData {
@@ -25,11 +25,7 @@ pub fn app_icon() -> egui::IconData {
             let t = (fx + fy) / (2.0 * size as f32);
             let (r1, g1, b1) = (52.0, 212.0, 194.0);
             let (r2, g2, b2) = (139.0, 124.0, 255.0);
-            let mut px = [
-                r1 + (r2 - r1) * t,
-                g1 + (g2 - g1) * t,
-                b1 + (b2 - b1) * t,
-            ];
+            let mut px = [r1 + (r2 - r1) * t, g1 + (g2 - g1) * t, b1 + (b2 - b1) * t];
             // Four-point sparkle in the middle.
             let (dx, dy) = ((fx - 32.0).abs(), (fy - 32.0).abs());
             if dx * dy < 18.0 && dx + dy < 22.0 {

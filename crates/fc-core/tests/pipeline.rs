@@ -17,7 +17,12 @@ fn apps() -> InstalledApps {
 
 fn run_scan(root: &Path) -> ScanReport {
     let cancel = AtomicBool::new(false);
-    scan(&ScanOptions::new(vec![root.to_path_buf()]), &apps(), &cancel, |_| {})
+    scan(
+        &ScanOptions::new(vec![root.to_path_buf()]),
+        &apps(),
+        &cancel,
+        |_| {},
+    )
 }
 
 fn names(r: &ScanReport, kind: Kind) -> Vec<String> {
@@ -58,7 +63,11 @@ fn finds_installers_and_checks_installed_apps() {
     let r = run_scan(&t.root);
     assert_eq!(
         names(&r, Kind::Installer),
-        vec!["AcmeStudioSetup-x64.exe", "OtherToolInstaller.exe", "node-v20.10.0-x64.msi"]
+        vec![
+            "AcmeStudioSetup-x64.exe",
+            "OtherToolInstaller.exe",
+            "node-v20.10.0-x64.msi"
+        ]
     );
     let get = |n: &str| r.candidates.iter().find(|c| c.file_name() == n).unwrap();
 
@@ -67,16 +76,29 @@ fn finds_installers_and_checks_installed_apps() {
     assert_eq!(acme.title.as_deref(), Some("Acme Studio"));
     assert!(acme.reasons.iter().any(|r| r.contains("NSIS")));
 
-    assert_eq!(get("OtherToolInstaller.exe").install_status, Some(InstallStatus::NotInstalled));
-    assert_eq!(get("node-v20.10.0-x64.msi").install_status, Some(InstallStatus::InstalledAlready));
+    assert_eq!(
+        get("OtherToolInstaller.exe").install_status,
+        Some(InstallStatus::NotInstalled)
+    );
+    assert_eq!(
+        get("node-v20.10.0-x64.msi").install_status,
+        Some(InstallStatus::InstalledAlready)
+    );
 }
 
 #[test]
 fn finds_build_artifacts_and_projects() {
     let t = standard_tree();
     let r = run_scan(&t.root);
-    assert_eq!(names(&r, Kind::BuildArtifact), vec!["node_modules", "target"]);
-    let nm = r.candidates.iter().find(|c| c.file_name() == "node_modules").unwrap();
+    assert_eq!(
+        names(&r, Kind::BuildArtifact),
+        vec!["node_modules", "target"]
+    );
+    let nm = r
+        .candidates
+        .iter()
+        .find(|c| c.file_name() == "node_modules")
+        .unwrap();
     assert_eq!(nm.size, 4096);
     assert!(nm.is_dir);
 
@@ -99,7 +121,11 @@ fn never_follows_junctions_out_of_the_root() {
     if cfg!(windows) {
         assert!(t.junction_made, "test setup: mklink /J failed");
         let md = fs::symlink_metadata(t.root.join("Desktop/link-to-outside")).unwrap();
-        println!("junction file_type: {:?}, is_symlink={}", md.file_type(), md.file_type().is_symlink());
+        println!(
+            "junction file_type: {:?}, is_symlink={}",
+            md.file_type(),
+            md.file_type().is_symlink()
+        );
     }
     let r = run_scan(&t.root);
     for c in &r.candidates {
@@ -111,7 +137,10 @@ fn never_follows_junctions_out_of_the_root() {
         assert!(!c.path.starts_with(&t.outside));
     }
     if cfg!(windows) {
-        assert!(r.stats.links_skipped >= 1, "junction was not seen as a link");
+        assert!(
+            r.stats.links_skipped >= 1,
+            "junction was not seen as a link"
+        );
     }
 }
 
@@ -126,11 +155,17 @@ fn policy_recommends_only_what_it_should() {
         decide(c, &p, now, false)
     };
     assert!(d("Screenshot 2026-01-04 101010.png").is_recommended());
-    assert!(!d("Screenshot 2026-11-30 090000.png").is_visible(), "2-day-old screenshot hidden");
+    assert!(
+        !d("Screenshot 2026-11-30 090000.png").is_visible(),
+        "2-day-old screenshot hidden"
+    );
     assert!(matches!(d("image (3).png"), Decision::Review(_)));
     assert!(d("AcmeStudioSetup-x64.exe").is_recommended());
     assert!(matches!(d("OtherToolInstaller.exe"), Decision::Review(_)));
-    assert!(matches!(d("node_modules"), Decision::Review(_)), "project just touched");
+    assert!(
+        matches!(d("node_modules"), Decision::Review(_)),
+        "project just touched"
+    );
 }
 
 fn confirm(plan: ExecutionPlan) -> ConfirmedPlan {
@@ -145,8 +180,18 @@ fn journal(t: &Tree) -> Journal {
 fn permanent_delete_removes_files_and_journals_them() {
     let t = standard_tree();
     let r = run_scan(&t.root);
-    let shot = r.candidates.iter().find(|c| c.kind == Kind::Screenshot).unwrap().clone();
-    let nm = r.candidates.iter().find(|c| c.file_name() == "node_modules").unwrap().clone();
+    let shot = r
+        .candidates
+        .iter()
+        .find(|c| c.kind == Kind::Screenshot)
+        .unwrap()
+        .clone();
+    let nm = r
+        .candidates
+        .iter()
+        .find(|c| c.file_name() == "node_modules")
+        .unwrap()
+        .clone();
     // A read-only file inside the folder must not block deletion.
     let ro = t.root.join("dev/todo-app/node_modules/left-pad/index.js");
     let mut perms = fs::metadata(&ro).unwrap().permissions();
@@ -163,7 +208,10 @@ fn permanent_delete_removes_files_and_journals_them() {
     assert_eq!(out.done.len(), 2);
     assert!(!shot.path.exists());
     assert!(!nm.path.exists());
-    assert!(t.root.join("dev/todo-app/package.json").exists(), "project itself untouched");
+    assert!(
+        t.root.join("dev/todo-app/package.json").exists(),
+        "project itself untouched"
+    );
     let lines = Journal::read(j.path()).unwrap();
     assert_eq!(lines.len(), 2);
     assert!(lines.iter().all(|e| e.ok && e.op == "delete"));
@@ -220,7 +268,11 @@ fn refuses_targets_outside_the_roots_and_links() {
         action: ActionKind::Delete(DeleteMode::Permanent),
     });
     let out = execute(confirm(plan), &mut journal(&t), |_, _, _| {});
-    assert!(out.done.is_empty(), "nothing may be deleted: {:?}", out.done);
+    assert!(
+        out.done.is_empty(),
+        "nothing may be deleted: {:?}",
+        out.done
+    );
     assert!(secret.exists());
     assert!(t.root.exists());
 }
@@ -234,7 +286,12 @@ fn archive_moves_can_be_undone() {
     let archive = old.path.parent().unwrap().join(projects::ARCHIVE_DIR);
 
     let mut plan = ExecutionPlan::new(vec![t.root.clone()]);
-    plan.push(PlannedAction::move_into(old.path.clone(), true, 0, archive.clone()));
+    plan.push(PlannedAction::move_into(
+        old.path.clone(),
+        true,
+        0,
+        archive.clone(),
+    ));
     let mut j = journal(&t);
     let out = execute(confirm(plan), &mut j, |_, _, _| {});
     assert_eq!(out.done.len(), 1, "{:?}", out);
@@ -271,7 +328,12 @@ fn recycle_bin_mode_removes_the_file() {
 fn cancelling_stops_the_scan() {
     let t = standard_tree();
     let cancel = AtomicBool::new(true);
-    let r = scan(&ScanOptions::new(vec![t.root.clone()]), &apps(), &cancel, |_| {});
+    let r = scan(
+        &ScanOptions::new(vec![t.root.clone()]),
+        &apps(),
+        &cancel,
+        |_| {},
+    );
     assert!(r.stats.cancelled);
     assert!(r.candidates.is_empty());
 }

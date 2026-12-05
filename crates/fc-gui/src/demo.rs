@@ -34,8 +34,20 @@ fn base(path: PathBuf, kind: Kind, size: u64, days: f64) -> Candidate {
     }
 }
 
-fn installer(file: &str, title: &str, mb: u64, days: f64, installed: Option<&str>, engine: &str) -> Candidate {
-    let mut c = base(home(&format!(r"Downloads\{file}")), Kind::Installer, mb * MB, days);
+fn installer(
+    file: &str,
+    title: &str,
+    mb: u64,
+    days: f64,
+    installed: Option<&str>,
+    engine: &str,
+) -> Candidate {
+    let mut c = base(
+        home(&format!(r"Downloads\{file}")),
+        Kind::Installer,
+        mb * MB,
+        days,
+    );
     c.title = Some(title.to_string());
     if let Some(v) = installed {
         c.reasons.push(format!("Already installed: {title} {v}"));
@@ -43,7 +55,8 @@ fn installer(file: &str, title: &str, mb: u64, days: f64, installed: Option<&str
     } else {
         c.install_status = Some(InstallStatus::NotInstalled);
     }
-    c.reasons.push(format!("Built with the {engine} installer engine"));
+    c.reasons
+        .push(format!("Built with the {engine} installer engine"));
     c
 }
 
@@ -65,8 +78,17 @@ fn shot(i: usize, days: f64, kb: u64, dims: (u32, u32), generic: bool) -> Candid
             t % 60
         )
     };
-    let folder = if generic { "Downloads" } else { r"Pictures\Screenshots" };
-    let mut c = base(home(&format!(r"{folder}\{name}")), Kind::Screenshot, kb * 1024, days);
+    let folder = if generic {
+        "Downloads"
+    } else {
+        r"Pictures\Screenshots"
+    };
+    let mut c = base(
+        home(&format!(r"{folder}\{name}")),
+        Kind::Screenshot,
+        kb * 1024,
+        days,
+    );
     c.dimensions = Some(dims);
     if generic {
         c.confidence = 0.4;
@@ -96,7 +118,12 @@ fn civil_date(secs: u64) -> String {
 }
 
 fn artifact(project: &str, dir: &str, label: &str, mb: u64, idle: f64) -> Candidate {
-    let mut c = base(home(&format!(r"dev\{project}\{dir}")), Kind::BuildArtifact, mb * MB, idle);
+    let mut c = base(
+        home(&format!(r"dev\{project}\{dir}")),
+        Kind::BuildArtifact,
+        mb * MB,
+        idle,
+    );
     c.confidence = 1.0;
     c.title = Some(format!("{project} · {label}"));
     c.reasons = vec![
@@ -108,12 +135,54 @@ fn artifact(project: &str, dir: &str, label: &str, mb: u64, idle: f64) -> Candid
 
 pub fn candidates() -> Vec<Candidate> {
     let mut v = vec![
-        installer("VSCodeUserSetup-x64-1.95.3.exe", "Microsoft Visual Studio Code", 96, 41.0, Some("1.95.3"), "Inno Setup"),
-        installer("Docker Desktop Installer.exe", "Docker Desktop", 612, 74.0, Some("4.36.0"), "Squirrel"),
-        installer("node-v22.11.0-x64.msi", "Node.js", 30, 22.0, Some("22.11.0"), "WiX"),
-        installer("Git-2.47.0-64-bit.exe", "Git", 65, 63.0, Some("2.47.0"), "Inno Setup"),
-        installer("python-3.13.0-amd64.exe", "Python 3.13.0 (64-bit)", 27, 35.0, Some("3.13.0"), "WiX"),
-        installer("CursorUserSetup-x64-0.42.3.exe", "Cursor", 125, 18.0, Some("0.42.3"), "Inno Setup"),
+        installer(
+            "VSCodeUserSetup-x64-1.95.3.exe",
+            "Microsoft Visual Studio Code",
+            96,
+            41.0,
+            Some("1.95.3"),
+            "Inno Setup",
+        ),
+        installer(
+            "Docker Desktop Installer.exe",
+            "Docker Desktop",
+            612,
+            74.0,
+            Some("4.36.0"),
+            "Squirrel",
+        ),
+        installer(
+            "node-v22.11.0-x64.msi",
+            "Node.js",
+            30,
+            22.0,
+            Some("22.11.0"),
+            "WiX",
+        ),
+        installer(
+            "Git-2.47.0-64-bit.exe",
+            "Git",
+            65,
+            63.0,
+            Some("2.47.0"),
+            "Inno Setup",
+        ),
+        installer(
+            "python-3.13.0-amd64.exe",
+            "Python 3.13.0 (64-bit)",
+            27,
+            35.0,
+            Some("3.13.0"),
+            "WiX",
+        ),
+        installer(
+            "CursorUserSetup-x64-0.42.3.exe",
+            "Cursor",
+            125,
+            18.0,
+            Some("0.42.3"),
+            "Inno Setup",
+        ),
         installer("OllamaSetup.exe", "Ollama", 760, 96.0, None, "Inno Setup"),
         installer("Figma-Setup.exe", "Figma", 118, 1.0, None, "Squirrel"),
     ];
@@ -140,12 +209,42 @@ pub fn candidates() -> Vec<Candidate> {
     }
     v.extend([
         artifact("rust-cli-tool", "target", "Rust build output", 2_350, 41.0),
-        artifact("kinyarwanda-nlp", ".venv", "Python virtual environment", 1_120, 95.0),
-        artifact("portfolio-site", "node_modules", "Node.js dependencies", 812, 64.0),
-        artifact("todo-app-v2", "node_modules", "Node.js dependencies", 420, 120.0),
-        artifact("todo-app", "node_modules", "Node.js dependencies", 388, 160.0),
+        artifact(
+            "kinyarwanda-nlp",
+            ".venv",
+            "Python virtual environment",
+            1_120,
+            95.0,
+        ),
+        artifact(
+            "portfolio-site",
+            "node_modules",
+            "Node.js dependencies",
+            812,
+            64.0,
+        ),
+        artifact(
+            "todo-app-v2",
+            "node_modules",
+            "Node.js dependencies",
+            420,
+            120.0,
+        ),
+        artifact(
+            "todo-app",
+            "node_modules",
+            "Node.js dependencies",
+            388,
+            160.0,
+        ),
         artifact("saas-starter", ".next", "Next.js build cache", 380, 3.0),
-        artifact("fileclean-site", "node_modules", "Node.js dependencies", 290, 1.0),
+        artifact(
+            "fileclean-site",
+            "node_modules",
+            "Node.js dependencies",
+            290,
+            1.0,
+        ),
     ]);
     v
 }
@@ -197,7 +296,11 @@ struct Canvas {
 
 impl Canvas {
     fn new(w: usize, h: usize, bg: Color32) -> Self {
-        Self { w, h, px: vec![bg; w * h] }
+        Self {
+            w,
+            h,
+            px: vec![bg; w * h],
+        }
     }
     fn rect(&mut self, x: usize, y: usize, w: usize, h: usize, c: Color32) {
         for yy in y..(y + h).min(self.h) {
@@ -245,7 +348,13 @@ fn rgb(r: u8, g: u8, b: u8) -> Color32 {
 pub fn fake_screenshot(seed: usize) -> ColorImage {
     let (w, h) = (384, 216);
     let mut r = Rng(0x9E37_79B9_7F4A_7C15 ^ ((seed as u64 + 1) * 0x1000_0001));
-    let accents = [rgb(52, 212, 194), rgb(139, 124, 255), rgb(245, 184, 75), rgb(255, 92, 122), rgb(96, 165, 250)];
+    let accents = [
+        rgb(52, 212, 194),
+        rgb(139, 124, 255),
+        rgb(245, 184, 75),
+        rgb(255, 92, 122),
+        rgb(96, 165, 250),
+    ];
     match seed % 5 {
         0 => {
             // Code editor
@@ -313,7 +422,11 @@ pub fn fake_screenshot(seed: usize) -> ColorImage {
             for line in 0..18 {
                 let y = 22 + line * 10;
                 c.rect(10, y, 6, 5, rgb(61, 220, 151));
-                let color = if line == 14 { rgb(255, 92, 122) } else { rgb(170, 176, 190) };
+                let color = if line == 14 {
+                    rgb(255, 92, 122)
+                } else {
+                    rgb(170, 176, 190)
+                };
                 c.rect(22, y, r.range(40, 300), 5, color);
             }
             c.image()

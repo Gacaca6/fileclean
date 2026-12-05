@@ -47,7 +47,11 @@ pub struct ProjectCollector {
 
 impl ProjectCollector {
     pub fn mark_stack(&mut self, dir: &Path, stack: &'static str) {
-        self.map.entry(dir.to_path_buf()).or_default().0.insert(stack);
+        self.map
+            .entry(dir.to_path_buf())
+            .or_default()
+            .0
+            .insert(stack);
     }
 
     pub fn mark_git(&mut self, dir: &Path) {
@@ -93,8 +97,20 @@ impl ProjectCollector {
 }
 
 const ARTIFACT_DIR_NAMES: &[&str] = &[
-    "node_modules", "target", ".venv", "venv", "env", ".next", ".turbo", ".svelte-kit",
-    ".parcel-cache", ".pytest_cache", ".mypy_cache", ".ruff_cache", ".gradle", "__pycache__",
+    "node_modules",
+    "target",
+    ".venv",
+    "venv",
+    "env",
+    ".next",
+    ".turbo",
+    ".svelte-kit",
+    ".parcel-cache",
+    ".pytest_cache",
+    ".mypy_cache",
+    ".ruff_cache",
+    ".gradle",
+    "__pycache__",
 ];
 
 /// Newest modification time among a project's top-level entries
@@ -127,7 +143,9 @@ pub fn artifact_kind(dir: &Path, lower_name: &str) -> Option<&'static str> {
     Some(match lower_name {
         "node_modules" if has("package.json") => "Node.js dependencies",
         "target" if has("Cargo.toml") => "Rust build output",
-        ".venv" | "venv" | "env" if dir.join("pyvenv.cfg").is_file() => "Python virtual environment",
+        ".venv" | "venv" | "env" if dir.join("pyvenv.cfg").is_file() => {
+            "Python virtual environment"
+        }
         ".next" if has("package.json") => "Next.js build cache",
         ".turbo" | ".svelte-kit" | ".parcel-cache" if has("package.json") => "JS build cache",
         ".pytest_cache" | ".mypy_cache" | ".ruff_cache" => "Python tool cache",
@@ -155,7 +173,9 @@ pub fn base_name(name: &str) -> String {
     while tokens.len() > 1 {
         let Some(last) = tokens.last() else { break };
         let is_version = last.chars().all(|c| c.is_ascii_digit())
-            || (last.starts_with('v') && last.len() > 1 && last[1..].chars().all(|c| c.is_ascii_digit()));
+            || (last.starts_with('v')
+                && last.len() > 1
+                && last[1..].chars().all(|c| c.is_ascii_digit()));
         if NOISE.contains(last) || is_version {
             tokens.pop();
         } else {
@@ -189,7 +209,11 @@ pub fn find_sprawl(projects: &[Project]) -> Vec<SprawlGroup> {
         .map(|(base, mut v)| {
             v.sort_by_key(|p| std::cmp::Reverse(p.last_activity));
             let keep = v.remove(0);
-            SprawlGroup { base, keep, older: v }
+            SprawlGroup {
+                base,
+                keep,
+                older: v,
+            }
         })
         .collect()
 }

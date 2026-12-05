@@ -49,7 +49,9 @@ impl Thumbnails {
     }
 
     pub fn request(&mut self, path: &Path) {
-        if self.textures.contains_key(path) || self.pending.contains(path) || self.failed.contains(path)
+        if self.textures.contains_key(path)
+            || self.pending.contains(path)
+            || self.failed.contains(path)
         {
             return;
         }

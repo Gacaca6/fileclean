@@ -16,9 +16,36 @@ pub struct InstalledApps {
 }
 
 const STOP_TOKENS: &[&str] = &[
-    "setup", "install", "installer", "x64", "x86", "win64", "win32", "win", "windows", "amd64",
-    "arm64", "user", "system", "full", "offline", "online", "web", "bootstrapper", "latest",
-    "release", "stable", "msi", "exe", "the", "for", "and", "edition", "64bit", "32bit", "bit",
+    "setup",
+    "install",
+    "installer",
+    "x64",
+    "x86",
+    "win64",
+    "win32",
+    "win",
+    "windows",
+    "amd64",
+    "arm64",
+    "user",
+    "system",
+    "full",
+    "offline",
+    "online",
+    "web",
+    "bootstrapper",
+    "latest",
+    "release",
+    "stable",
+    "msi",
+    "exe",
+    "the",
+    "for",
+    "and",
+    "edition",
+    "64bit",
+    "32bit",
+    "bit",
 ];
 
 /// Split a product or file name into comparable tokens.
@@ -31,8 +58,7 @@ pub fn normalize_tokens(s: &str) -> Vec<String> {
         if i > 0 && ch.is_uppercase() {
             let prev = chars[i - 1];
             let next_lower = chars.get(i + 1).is_some_and(|c| c.is_lowercase());
-            if prev.is_lowercase() || prev.is_ascii_digit() || (prev.is_uppercase() && next_lower)
-            {
+            if prev.is_lowercase() || prev.is_ascii_digit() || (prev.is_uppercase() && next_lower) {
                 spaced.push(' ');
             }
         }
@@ -99,7 +125,10 @@ mod tests {
 
     fn apps() -> InstalledApps {
         InstalledApps::from_list(vec![
-            ("Microsoft Visual Studio Code (User)".into(), Some("1.95.3".into())),
+            (
+                "Microsoft Visual Studio Code (User)".into(),
+                Some("1.95.3".into()),
+            ),
             ("Google Chrome".into(), Some("131.0".into())),
             ("Node.js".into(), Some("20.10.0".into())),
             ("Git".into(), Some("2.47".into())),
@@ -108,7 +137,10 @@ mod tests {
 
     #[test]
     fn tokens() {
-        assert_eq!(normalize_tokens("VSCodeUserSetup-x64-1.95.3"), vec!["vs", "code"]);
+        assert_eq!(
+            normalize_tokens("VSCodeUserSetup-x64-1.95.3"),
+            vec!["vs", "code"]
+        );
         assert_eq!(normalize_tokens("node-v20.10.0-x64"), vec!["node"]);
         assert_eq!(normalize_tokens("ChromeSetup"), vec!["chrome"]);
     }
@@ -116,11 +148,21 @@ mod tests {
     #[test]
     fn matches_product_names() {
         let a = apps();
-        assert_eq!(a.find("Google Chrome").map(|x| x.name.as_str()), Some("Google Chrome"));
-        assert_eq!(a.find("ChromeSetup.exe").map(|x| x.name.as_str()), Some("Google Chrome"));
-        assert_eq!(a.find("node-v20.10.0-x64.msi").map(|x| x.name.as_str()), Some("Node.js"));
         assert_eq!(
-            a.find("Microsoft Visual Studio Code").map(|x| x.name.as_str()),
+            a.find("Google Chrome").map(|x| x.name.as_str()),
+            Some("Google Chrome")
+        );
+        assert_eq!(
+            a.find("ChromeSetup.exe").map(|x| x.name.as_str()),
+            Some("Google Chrome")
+        );
+        assert_eq!(
+            a.find("node-v20.10.0-x64.msi").map(|x| x.name.as_str()),
+            Some("Node.js")
+        );
+        assert_eq!(
+            a.find("Microsoft Visual Studio Code")
+                .map(|x| x.name.as_str()),
             Some("Microsoft Visual Studio Code (User)")
         );
     }
@@ -129,7 +171,10 @@ mod tests {
     fn does_not_overmatch() {
         let a = apps();
         assert!(a.find("GoogleDriveSetup.exe").is_none());
-        assert!(a.find("Git").is_none(), "short single tokens are too ambiguous");
+        assert!(
+            a.find("Git").is_none(),
+            "short single tokens are too ambiguous"
+        );
         assert!(a.find("setup.exe").is_none());
     }
 }

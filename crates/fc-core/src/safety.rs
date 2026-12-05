@@ -67,7 +67,9 @@ pub fn default_protected() -> Vec<PathBuf> {
     }
     #[cfg(not(windows))]
     {
-        for p in ["/bin", "/boot", "/etc", "/lib", "/sbin", "/usr", "/System", "/Library"] {
+        for p in [
+            "/bin", "/boot", "/etc", "/lib", "/sbin", "/usr", "/System", "/Library",
+        ] {
             out.push(PathBuf::from(p));
         }
     }
@@ -111,11 +113,7 @@ impl Guard {
             return Err("refusing to act on a drive root".into());
         }
         let n = norm(p);
-        if !self
-            .roots
-            .iter()
-            .any(|r| is_within(p, r) && n != norm(r))
-        {
+        if !self.roots.iter().any(|r| is_within(p, r) && n != norm(r)) {
             return Err("outside the folders you chose to scan".into());
         }
         if self.is_protected(p) {
@@ -149,16 +147,23 @@ mod tests {
             Path::new(r"C:\Users\Me\Downloads\x.exe"),
             Path::new(r"c:\users\me\downloads")
         ));
-        assert!(is_within(Path::new(r"C:\Windows\System32"), Path::new(r"C:\")));
+        assert!(is_within(
+            Path::new(r"C:\Windows\System32"),
+            Path::new(r"C:\")
+        ));
     }
 
     #[test]
     fn guard_rejects_outside_root_and_root_itself() {
         let root = std::env::temp_dir().join("fc-guard-root");
-        let g = Guard::new(&[root.clone()]);
+        let g = Guard::new(std::slice::from_ref(&root));
         assert!(g.check_action_target(&root.join("file.png")).is_ok());
         assert!(g.check_action_target(&root).is_err());
-        assert!(g.check_action_target(&std::env::temp_dir().join("other.png")).is_err());
-        assert!(g.check_action_target(&root.join("proj").join(".git").join("HEAD")).is_err());
+        assert!(g
+            .check_action_target(&std::env::temp_dir().join("other.png"))
+            .is_err());
+        assert!(g
+            .check_action_target(&root.join("proj").join(".git").join("HEAD"))
+            .is_err());
     }
 }

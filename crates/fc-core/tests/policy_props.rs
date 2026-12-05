@@ -31,7 +31,11 @@ fn candidate(kind: Kind, age_days: f64, confidence: f32, installed: bool) -> Can
 }
 
 fn kind() -> impl Strategy<Value = Kind> {
-    prop_oneof![Just(Kind::Installer), Just(Kind::Screenshot), Just(Kind::BuildArtifact)]
+    prop_oneof![
+        Just(Kind::Installer),
+        Just(Kind::Screenshot),
+        Just(Kind::BuildArtifact)
+    ]
 }
 
 proptest! {

@@ -12,7 +12,11 @@ use std::sync::atomic::AtomicBool;
 use std::time::SystemTime;
 
 #[derive(Parser)]
-#[command(name = "fileclean", version, about = "Find and remove leftover installers, old screenshots and build clutter.")]
+#[command(
+    name = "fileclean",
+    version,
+    about = "Find and remove leftover installers, old screenshots and build clutter."
+)]
 struct Cli {
     #[command(subcommand)]
     cmd: Cmd,
@@ -101,7 +105,12 @@ fn main() -> Result<()> {
     let cli = Cli::parse();
     match cli.cmd {
         Cmd::Scan { scan, json, all } => cmd_scan(scan, json, all),
-        Cmd::Clean { scan, execute, permanent, yes } => cmd_clean(scan, execute, permanent, yes),
+        Cmd::Clean {
+            scan,
+            execute,
+            permanent,
+            yes,
+        } => cmd_clean(scan, execute, permanent, yes),
         Cmd::Projects { scan, json } => cmd_projects(scan, json),
         Cmd::Arrange { scan, execute, yes } => cmd_arrange(scan, execute, yes),
         Cmd::Undo { journal } => cmd_undo(journal),
@@ -172,7 +181,12 @@ fn cmd_scan(args: ScanArgs, json: bool, all: bool) -> Result<()> {
             continue;
         }
         let bytes: u64 = group.iter().map(|(c, _)| c.size).sum();
-        println!("\n== {} ({} items, {}) ==", kind.label(), group.len(), human_bytes(bytes));
+        println!(
+            "\n== {} ({} items, {}) ==",
+            kind.label(),
+            group.len(),
+            human_bytes(bytes)
+        );
         for (c, d) in group {
             let mark = match d {
                 Decision::Recommend(_) => "[x]",
@@ -244,7 +258,11 @@ fn cmd_clean(args: ScanArgs, execute_it: bool, permanent: bool, yes: bool) -> Re
         DeleteMode::RecycleBin => "move to the Recycle Bin",
         DeleteMode::Permanent => "PERMANENTLY DELETE",
     };
-    println!("Plan: {verb} {} items ({}):", plan.len(), human_bytes(plan.total_bytes()));
+    println!(
+        "Plan: {verb} {} items ({}):",
+        plan.len(),
+        human_bytes(plan.total_bytes())
+    );
     for a in plan.items() {
         println!("  {}", a.path.display());
     }
@@ -256,7 +274,11 @@ fn cmd_clean(args: ScanArgs, execute_it: bool, permanent: bool, yes: bool) -> Re
         bail!("cancelled");
     }
     let mut journal = Journal::create_in(&Journal::default_dir()).context("opening journal")?;
-    let out = execute(plan.confirm(UserConfirmation::from_user_input()), &mut journal, |_, _, _| {});
+    let out = execute(
+        plan.confirm(UserConfirmation::from_user_input()),
+        &mut journal,
+        |_, _, _| {},
+    );
     print_outcome(&out, &journal);
     Ok(())
 }
@@ -327,14 +349,20 @@ fn cmd_arrange(args: ScanArgs, execute_it: bool, yes: bool) -> Result<()> {
         }
     }
     if !execute_it {
-        println!("\nDry run — nothing was moved. Add --execute to do it (undo with `fileclean undo`).");
+        println!(
+            "\nDry run — nothing was moved. Add --execute to do it (undo with `fileclean undo`)."
+        );
         return Ok(());
     }
     if !yes && !ask_yes("\nMove them?")? {
         bail!("cancelled");
     }
     let mut journal = Journal::create_in(&Journal::default_dir())?;
-    let out = execute(plan.confirm(UserConfirmation::from_user_input()), &mut journal, |_, _, _| {});
+    let out = execute(
+        plan.confirm(UserConfirmation::from_user_input()),
+        &mut journal,
+        |_, _, _| {},
+    );
     print_outcome(&out, &journal);
     Ok(())
 }
@@ -359,7 +387,12 @@ fn cmd_doctor() -> Result<()> {
     let settings = Settings::load();
     let apps = InstalledApps::load_system();
     println!("FileClean {}", env!("CARGO_PKG_VERSION"));
-    println!("Settings file:     {}", Settings::path().map(|p| p.display().to_string()).unwrap_or_default());
+    println!(
+        "Settings file:     {}",
+        Settings::path()
+            .map(|p| p.display().to_string())
+            .unwrap_or_default()
+    );
     println!("Journal folder:    {}", Journal::default_dir().display());
     println!("Installed apps:    {}", apps.len());
     println!(

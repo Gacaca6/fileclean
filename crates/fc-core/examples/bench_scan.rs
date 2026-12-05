@@ -19,7 +19,11 @@ fn main() {
     let t = Instant::now();
     let per_dir = 200;
     for i in 0..n {
-        let dir = tmp.join(format!("d{:03}/sub{:03}", i / (per_dir * 50), (i / per_dir) % 50));
+        let dir = tmp.join(format!(
+            "d{:03}/sub{:03}",
+            i / (per_dir * 50),
+            (i / per_dir) % 50
+        ));
         if i % per_dir == 0 {
             fs::create_dir_all(&dir).expect("create dir");
         }
@@ -47,7 +51,10 @@ fn main() {
     println!("folders scanned   : {}", report.stats.dirs);
     println!("candidates        : {}", report.candidates.len());
     println!("scan time (warm)  : {:.3}s", secs);
-    println!("throughput        : {:.0} files/s", report.stats.files as f64 / secs);
+    println!(
+        "throughput        : {:.0} files/s",
+        report.stats.files as f64 / secs
+    );
     let _ = fs::remove_dir_all(&tmp);
     assert_eq!(report.stats.files as usize, n, "every file must be visited");
 }

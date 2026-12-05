@@ -33,7 +33,11 @@ fn shoot(name: &str, setup: impl FnOnce(&mut FileCleanApp)) {
     for p in image.pixels().step_by(97) {
         colors.insert(p.0);
     }
-    assert!(colors.len() > 40, "{name}: looks blank ({} colours)", colors.len());
+    assert!(
+        colors.len() > 40,
+        "{name}: looks blank ({} colours)",
+        colors.len()
+    );
     println!("wrote {}", path.display());
 }
 
@@ -54,7 +58,9 @@ fn screenshot_screenshots_grid() {
 
 #[test]
 fn screenshot_build_artifacts() {
-    shoot("04-build-artifacts", |a| a.view = View::Kind(Kind::BuildArtifact));
+    shoot("04-build-artifacts", |a| {
+        a.view = View::Kind(Kind::BuildArtifact)
+    });
 }
 
 #[test]

@@ -103,9 +103,15 @@ pub fn standard_tree() -> Tree {
     let outside = tmp.path().join("outside");
 
     // Screenshots
-    let s1 = write(&root.join("Screenshots/Screenshot 2026-01-04 101010.png"), &png_bytes(1920, 1080));
+    let s1 = write(
+        &root.join("Screenshots/Screenshot 2026-01-04 101010.png"),
+        &png_bytes(1920, 1080),
+    );
     age(&s1, 40);
-    let s2 = write(&root.join("Desktop/Screenshot 2026-11-30 090000.png"), &png_bytes(2560, 1440));
+    let s2 = write(
+        &root.join("Desktop/Screenshot 2026-11-30 090000.png"),
+        &png_bytes(2560, 1440),
+    );
     age(&s2, 2); // too recent
     let s3 = write(&root.join("Downloads/image (3).png"), &png_bytes(800, 600));
     age(&s3, 30);
@@ -117,7 +123,11 @@ pub fn standard_tree() -> Tree {
     // Installers
     let i1 = write(
         &root.join("Downloads/AcmeStudioSetup-x64.exe"),
-        &exe_bytes(Some("Nullsoft Install System"), Some("Acme Studio"), 128 * 1024),
+        &exe_bytes(
+            Some("Nullsoft Install System"),
+            Some("Acme Studio"),
+            128 * 1024,
+        ),
     );
     age(&i1, 20);
     let i2 = write(
@@ -125,24 +135,51 @@ pub fn standard_tree() -> Tree {
         &exe_bytes(Some("Inno Setup"), Some("Other Tool"), 100 * 1024),
     );
     age(&i2, 90);
-    let i3 = write(&root.join("Downloads/node-v20.10.0-x64.msi"), &filled(0xD0, 80 * 1024));
+    let i3 = write(
+        &root.join("Downloads/node-v20.10.0-x64.msi"),
+        &filled(0xD0, 80 * 1024),
+    );
     age(&i3, 10);
-    write(&root.join("Downloads/portable-tool.exe"), &exe_bytes(None, Some("Portable Tool"), 100 * 1024));
-    write(&root.join("Downloads/fake-setup.exe"), &filled(b'x', 100 * 1024)); // not a PE
-    write(&root.join("Downloads/tiny-setup.exe"), &exe_bytes(Some("Inno Setup"), None, 2048));
+    write(
+        &root.join("Downloads/portable-tool.exe"),
+        &exe_bytes(None, Some("Portable Tool"), 100 * 1024),
+    );
+    write(
+        &root.join("Downloads/fake-setup.exe"),
+        &filled(b'x', 100 * 1024),
+    ); // not a PE
+    write(
+        &root.join("Downloads/tiny-setup.exe"),
+        &exe_bytes(Some("Inno Setup"), None, 2048),
+    );
 
     // Projects
     write(&root.join("dev/todo-app/package.json"), b"{}");
-    write(&root.join("dev/todo-app/node_modules/left-pad/index.js"), &filled(b'a', 4096));
-    write(&root.join("dev/todo-app/.git/HEAD"), b"ref: refs/heads/main");
+    write(
+        &root.join("dev/todo-app/node_modules/left-pad/index.js"),
+        &filled(b'a', 4096),
+    );
+    write(
+        &root.join("dev/todo-app/.git/HEAD"),
+        b"ref: refs/heads/main",
+    );
     write(&root.join("dev/todo-app-v2/package.json"), b"{}");
     write(&root.join("dev/todo-app-v2/src/index.ts"), b"export {}");
     write(&root.join("dev/rusty/Cargo.toml"), b"[package]");
-    write(&root.join("dev/rusty/target/debug/rusty.exe"), &filled(0u8, 8192));
-    write(&root.join("dev/notes/target/readme.txt"), b"not a rust project");
+    write(
+        &root.join("dev/rusty/target/debug/rusty.exe"),
+        &filled(0u8, 8192),
+    );
+    write(
+        &root.join("dev/notes/target/readme.txt"),
+        b"not a rust project",
+    );
 
     // Something outside the root, reachable only through a junction.
-    write(&outside.join("Screenshot secret.png"), &png_bytes(1920, 1080));
+    write(
+        &outside.join("Screenshot secret.png"),
+        &png_bytes(1920, 1080),
+    );
     let junction_made = junction(&root.join("Desktop/link-to-outside"), &outside);
 
     Tree {

@@ -131,7 +131,11 @@ fn clear_readonly(p: &Path) -> io::Result<()> {
 }
 
 fn clear_readonly_tree(dir: &Path) {
-    for e in walkdir::WalkDir::new(dir).follow_links(false).into_iter().flatten() {
+    for e in walkdir::WalkDir::new(dir)
+        .follow_links(false)
+        .into_iter()
+        .flatten()
+    {
         if !e.path_is_symlink() {
             let _ = clear_readonly(e.path());
         }

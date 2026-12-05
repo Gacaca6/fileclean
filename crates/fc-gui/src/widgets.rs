@@ -48,7 +48,8 @@ pub fn gradient_rounded(ui: &Ui, rect: Rect, rounding: f32, a: Color32, b: Color
     let mut mesh = Mesh::default();
     let center = rect.center();
     let color_at = |p: Pos2| {
-        let t = (((p.x - rect.left()) / rect.width()) * 0.6 + ((p.y - rect.top()) / rect.height()) * 0.4)
+        let t = (((p.x - rect.left()) / rect.width()) * 0.6
+            + ((p.y - rect.top()) / rect.height()) * 0.4)
             .clamp(0.0, 1.0);
         lerp_color(a, b, t)
     };
@@ -65,7 +66,12 @@ pub fn gradient_rounded(ui: &Ui, rect: Rect, rounding: f32, a: Color32, b: Color
 
 pub fn lerp_color(a: Color32, b: Color32, t: f32) -> Color32 {
     let l = |x: u8, y: u8| (x as f32 + (y as f32 - x as f32) * t).round() as u8;
-    Color32::from_rgba_unmultiplied(l(a.r(), b.r()), l(a.g(), b.g()), l(a.b(), b.b()), l(a.a(), b.a()))
+    Color32::from_rgba_unmultiplied(
+        l(a.r(), b.r()),
+        l(a.g(), b.g()),
+        l(a.b(), b.b()),
+        l(a.a(), b.a()),
+    )
 }
 
 /// A thick arc from angle `from` to `to` (radians, 0 = 12 o'clock, clockwise).
@@ -80,7 +86,8 @@ pub fn arc(ui: &Ui, center: Pos2, radius: f32, from: f32, to: f32, width: f32, c
             center + vec2(a.cos(), a.sin()) * radius
         })
         .collect();
-    ui.painter().add(Shape::line(pts, Stroke::new(width, color)));
+    ui.painter()
+        .add(Shape::line(pts, Stroke::new(width, color)));
 }
 
 /// Donut chart of `(value, color)` segments.
@@ -96,7 +103,15 @@ pub fn donut(ui: &Ui, center: Pos2, radius: f32, width: f32, segments: &[(f64, C
     for (value, color) in segments {
         let sweep = (*value / total) as f32 * TAU;
         if sweep > gap * 2.0 {
-            arc(ui, center, radius, start + gap, start + sweep - gap, width, *color);
+            arc(
+                ui,
+                center,
+                radius,
+                start + gap,
+                start + sweep - gap,
+                width,
+                *color,
+            );
         } else if sweep > 0.0 {
             arc(ui, center, radius, start, start + sweep, width, *color);
         }
@@ -111,7 +126,8 @@ pub fn pill(ui: &mut Ui, text: &str, fg: Color32, bg: Color32) -> Response {
         .layout_no_wrap(text.to_string(), semibold(11.5), fg);
     let size = galley.size() + vec2(16.0, 8.0);
     let (rect, resp) = ui.allocate_exact_size(size, Sense::hover());
-    ui.painter().rect_filled(rect, Rounding::same(size.y / 2.0), bg);
+    ui.painter()
+        .rect_filled(rect, Rounding::same(size.y / 2.0), bg);
     ui.painter()
         .galley(rect.center() - galley.size() / 2.0, galley, fg);
     resp
@@ -152,7 +168,11 @@ pub fn primary_button(ui: &mut Ui, text: &str, enabled: bool) -> Response {
         .painter()
         .layout_no_wrap(text.to_string(), semibold(14.5), BG);
     let size = vec2(galley.size().x + 36.0, 40.0);
-    let sense = if enabled { Sense::click() } else { Sense::hover() };
+    let sense = if enabled {
+        Sense::click()
+    } else {
+        Sense::hover()
+    };
     let (rect, resp) = ui.allocate_exact_size(size, sense);
     let lift = if resp.hovered() && enabled { 1.0 } else { 0.0 };
     let rect = rect.translate(vec2(0.0, -lift));
@@ -164,7 +184,8 @@ pub fn primary_button(ui: &mut Ui, text: &str, enabled: bool) -> Response {
         );
         gradient_rounded(ui, rect, 12.0, TEAL, VIOLET);
     } else {
-        ui.painter().rect_filled(rect, Rounding::same(12.0), CARD_HI);
+        ui.painter()
+            .rect_filled(rect, Rounding::same(12.0), CARD_HI);
     }
     ui.painter().galley(
         rect.center() - galley.size() / 2.0,
@@ -181,10 +202,17 @@ pub fn ghost_button(ui: &mut Ui, text: &str, color: Color32) -> Response {
         .layout_no_wrap(text.to_string(), semibold(14.0), color);
     let size = vec2(galley.size().x + 32.0, 40.0);
     let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
-    let fill = if resp.hovered() { alpha(color, 36) } else { alpha(color, 18) };
+    let fill = if resp.hovered() {
+        alpha(color, 36)
+    } else {
+        alpha(color, 18)
+    };
     ui.painter().rect_filled(rect, Rounding::same(12.0), fill);
-    ui.painter()
-        .rect_stroke(rect, Rounding::same(12.0), Stroke::new(1.0_f32, alpha(color, 120)));
+    ui.painter().rect_stroke(
+        rect,
+        Rounding::same(12.0),
+        Stroke::new(1.0_f32, alpha(color, 120)),
+    );
     ui.painter()
         .galley(rect.center() - galley.size() / 2.0, galley, color);
     resp.on_hover_cursor(egui::CursorIcon::PointingHand)
@@ -260,7 +288,13 @@ pub fn logo(ui: &mut Ui, size: f32) {
 }
 
 /// Label text truncated to fit `max_width`, with the full text on hover.
-pub fn elided(ui: &mut Ui, text: &str, font: egui::FontId, color: Color32, max_width: f32) -> Response {
+pub fn elided(
+    ui: &mut Ui,
+    text: &str,
+    font: egui::FontId,
+    color: Color32,
+    max_width: f32,
+) -> Response {
     let mut shown = text.to_string();
     let fits = |s: &str, ui: &Ui| {
         ui.painter()

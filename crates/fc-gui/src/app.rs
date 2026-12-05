@@ -50,15 +50,30 @@ pub enum Modal {
 #[derive(Debug, Clone, PartialEq)]
 pub enum Phase {
     Idle,
-    Scanning { files: u64, found: usize, current: String },
-    Executing { total: usize },
+    Scanning {
+        files: u64,
+        found: usize,
+        current: String,
+    },
+    Executing {
+        total: usize,
+    },
     Ready,
 }
 
 enum Msg {
-    Progress { files: u64, found: usize, current: PathBuf },
+    Progress {
+        files: u64,
+        found: usize,
+        current: PathBuf,
+    },
     ScanDone(Box<ScanReport>),
-    ExecDone { outcome: Outcome, entries: Vec<JournalEntry>, journal: Option<PathBuf>, archive: bool },
+    ExecDone {
+        outcome: Outcome,
+        entries: Vec<JournalEntry>,
+        journal: Option<PathBuf>,
+        archive: bool,
+    },
 }
 
 pub struct FileCleanApp {
@@ -124,7 +139,11 @@ impl FileCleanApp {
             thumbs: Thumbnails::new(),
             styled: false,
             demo_thumbs_loaded: false,
-            last_access_reliable: if demo { Some(true) } else { sys::last_access_tracking() },
+            last_access_reliable: if demo {
+                Some(true)
+            } else {
+                sys::last_access_tracking()
+            },
             exclude_text,
         }
     }
@@ -162,7 +181,11 @@ impl FileCleanApp {
             .into_iter()
             .map(|c| {
                 let d = decide(&c, policy, now, reliable);
-                Item { selected: d.is_recommended(), c, d }
+                Item {
+                    selected: d.is_recommended(),
+                    c,
+                    d,
+                }
             })
             .filter(|i| i.d.is_visible())
             .collect();
@@ -189,7 +212,11 @@ impl FileCleanApp {
     }
 
     pub fn selected_bytes(&self) -> u64 {
-        self.items.iter().filter(|i| i.selected).map(|i| i.c.size).sum()
+        self.items
+            .iter()
+            .filter(|i| i.selected)
+            .map(|i| i.c.size)
+            .sum()
     }
 
     fn kind_stats(&self, k: Kind) -> (usize, u64, usize, u64) {
@@ -250,7 +277,11 @@ impl FileCleanApp {
         self.rx = Some(rx);
         self.cancel = Arc::new(AtomicBool::new(false));
         let cancel = self.cancel.clone();
-        self.phase = Phase::Scanning { files: 0, found: 0, current: String::new() };
+        self.phase = Phase::Scanning {
+            files: 0,
+            found: 0,
+            current: String::new(),
+        };
         self.items.clear();
         self.view = View::Overview;
         let repaint = ctx.clone();
@@ -260,7 +291,11 @@ impl FileCleanApp {
             let report = scan(&opts, &apps, &cancel, |ev| match ev {
                 ScanEvent::Found(_) => found += 1,
                 ScanEvent::Progress { files, current, .. } => {
-                    let _ = tx.send(Msg::Progress { files, found, current });
+                    let _ = tx.send(Msg::Progress {
+                        files,
+                        found,
+                        current,
+                    });
                     repaint.request_repaint();
                 }
             });
@@ -353,10 +388,17 @@ impl FileCleanApp {
         let mut msg = if archive {
             format!("Archived {} project copies", outcome.done.len())
         } else {
-            format!("Freed {} · {} items", human_bytes(outcome.bytes), outcome.done.len())
+            format!(
+                "Freed {} · {} items",
+                human_bytes(outcome.bytes),
+                outcome.done.len()
+            )
         };
         if !outcome.skipped.is_empty() {
-            msg.push_str(&format!(" · {} skipped (changed since scan)", outcome.skipped.len()));
+            msg.push_str(&format!(
+                " · {} skipped (changed since scan)",
+                outcome.skipped.len()
+            ));
         }
         if !outcome.failed.is_empty() {
             msg.push_str(&format!(" · {} failed", outcome.failed.len()));
@@ -375,17 +417,29 @@ impl FileCleanApp {
         let mut exec_done = None;
         while let Ok(m) = rx.try_recv() {
             match m {
-                Msg::Progress { files, found, current } => {
-                    if let Phase::Scanning { files: f, found: n, current: c } = &mut self.phase {
+                Msg::Progress {
+                    files,
+                    found,
+                    current,
+                } => {
+                    if let Phase::Scanning {
+                        files: f,
+                        found: n,
+                        current: c,
+                    } = &mut self.phase
+                    {
                         *f = files;
                         *n = found;
                         *c = current.display().to_string();
                     }
                 }
                 Msg::ScanDone(r) => scan_done = Some(r),
-                Msg::ExecDone { outcome, entries, journal, archive } => {
-                    exec_done = Some((outcome, entries, journal, archive))
-                }
+                Msg::ExecDone {
+                    outcome,
+                    entries,
+                    journal,
+                    archive,
+                } => exec_done = Some((outcome, entries, journal, archive)),
             }
         }
         if let Some(r) = scan_done {
@@ -430,7 +484,11 @@ impl FileCleanApp {
         self.sidebar(ctx);
         self.action_bar(ctx);
         egui::CentralPanel::default()
-            .frame(egui::Frame::none().fill(BG).inner_margin(Margin::symmetric(34.0, 28.0)))
+            .frame(
+                egui::Frame::none()
+                    .fill(BG)
+                    .inner_margin(Margin::symmetric(34.0, 28.0)),
+            )
             .show(ctx, |ui| {
                 self.header(ui);
                 ui.add_space(20.0);
@@ -552,18 +610,30 @@ impl FileCleanApp {
             rect.left_center() + vec2(46.0, 0.0),
             Align2::LEFT_CENTER,
             label,
-            if selected { semibold(14.5) } else { regular(14.5) },
+            if selected {
+                semibold(14.5)
+            } else {
+                regular(14.5)
+            },
             if selected { TEXT } else { MUTED },
         );
         if let Some(n) = badge {
             let text = fmt_int(n as u64);
             let g = p.layout_no_wrap(text, semibold(11.5), if selected { BG } else { MUTED });
             let size = vec2(g.size().x + 14.0, 20.0);
-            let r = Rect::from_center_size(rect.right_center() - vec2(size.x / 2.0 + 10.0, 0.0), size);
-            p.rect_filled(r, Rounding::same(10.0), if selected { accent } else { CARD_HI });
+            let r =
+                Rect::from_center_size(rect.right_center() - vec2(size.x / 2.0 + 10.0, 0.0), size);
+            p.rect_filled(
+                r,
+                Rounding::same(10.0),
+                if selected { accent } else { CARD_HI },
+            );
             p.galley(r.center() - g.size() / 2.0, g, MUTED);
         }
-        if resp.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
+        if resp
+            .on_hover_cursor(egui::CursorIcon::PointingHand)
+            .clicked()
+        {
             self.view = target;
             self.search.clear();
         }
@@ -573,10 +643,14 @@ impl FileCleanApp {
 
     fn header(&mut self, ui: &mut Ui) {
         let (title, subtitle) = match self.view {
-            View::Overview => ("Overview", "What FileClean found in your folders".to_string()),
+            View::Overview => (
+                "Overview",
+                "What FileClean found in your folders".to_string(),
+            ),
             View::Kind(Kind::Installer) => (
                 "Installers",
-                "Setup files left in Downloads — most are for apps you already installed".to_string(),
+                "Setup files left in Downloads — most are for apps you already installed"
+                    .to_string(),
             ),
             View::Kind(Kind::Screenshot) => (
                 "Screenshots",
@@ -586,29 +660,44 @@ impl FileCleanApp {
                 "Build artifacts",
                 "node_modules, target, .venv … recreated by the next install or build".to_string(),
             ),
-            View::Projects => ("Projects", "Your code folders, and copies of the same project".to_string()),
-            View::Activity => ("Activity", "Everything FileClean did, from its journal".to_string()),
-            View::Settings => ("Settings", "Where to look and how careful to be".to_string()),
+            View::Projects => (
+                "Projects",
+                "Your code folders, and copies of the same project".to_string(),
+            ),
+            View::Activity => (
+                "Activity",
+                "Everything FileClean did, from its journal".to_string(),
+            ),
+            View::Settings => (
+                "Settings",
+                "Where to look and how careful to be".to_string(),
+            ),
         };
         ui.horizontal(|ui| {
             ui.vertical(|ui| {
                 ui.label(RichText::new(title).font(bold(30.0)).color(TEXT));
                 ui.label(RichText::new(subtitle).font(regular(14.5)).color(MUTED));
             });
-            ui.with_layout(Layout::right_to_left(Align::Center), |ui| match self.phase {
-                Phase::Scanning { .. } => {
-                    if ghost_button(ui, "Stop scan", ROSE).clicked() {
-                        self.cancel.store(true, Ordering::Relaxed);
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                match self.phase {
+                    Phase::Scanning { .. } => {
+                        if ghost_button(ui, "Stop scan", ROSE).clicked() {
+                            self.cancel.store(true, Ordering::Relaxed);
+                        }
                     }
-                }
-                Phase::Executing { .. } => {
-                    primary_button(ui, "Working…", false);
-                }
-                _ => {
-                    let label = if self.stats.is_none() { "Scan now" } else { "Rescan" };
-                    if primary_button(ui, label, true).clicked() {
-                        let ctx = ui.ctx().clone();
-                        self.start_scan(&ctx);
+                    Phase::Executing { .. } => {
+                        primary_button(ui, "Working…", false);
+                    }
+                    _ => {
+                        let label = if self.stats.is_none() {
+                            "Scan now"
+                        } else {
+                            "Rescan"
+                        };
+                        if primary_button(ui, label, true).clicked() {
+                            let ctx = ui.ctx().clone();
+                            self.start_scan(&ctx);
+                        }
                     }
                 }
             });
@@ -635,14 +724,31 @@ impl FileCleanApp {
             )
             .show(ctx, |ui| {
                 ui.horizontal_centered(|ui| {
-                    ui.label(RichText::new(format!("{n} selected")).font(bold(17.0)).color(TEXT));
+                    ui.label(
+                        RichText::new(format!("{n} selected"))
+                            .font(bold(17.0))
+                            .color(TEXT),
+                    );
                     ui.label(RichText::new("·").color(FAINT));
-                    ui.label(RichText::new(human_bytes(bytes)).font(bold(17.0)).color(TEAL));
+                    ui.label(
+                        RichText::new(human_bytes(bytes))
+                            .font(bold(17.0))
+                            .color(TEAL),
+                    );
                     ui.add_space(12.0);
                     for k in Kind::ALL {
-                        let c = self.items.iter().filter(|i| i.selected && i.c.kind == k).count();
+                        let c = self
+                            .items
+                            .iter()
+                            .filter(|i| i.selected && i.c.kind == k)
+                            .count();
                         if c > 0 {
-                            pill(ui, &format!("{} {c}", kind_icon(k)), kind_color(k), alpha(kind_color(k), 28));
+                            pill(
+                                ui,
+                                &format!("{} {c}", kind_icon(k)),
+                                kind_color(k),
+                                alpha(kind_color(k), 28),
+                            );
                         }
                     }
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
@@ -661,14 +767,22 @@ impl FileCleanApp {
 
     fn overview(&mut self, ui: &mut Ui) {
         match self.phase.clone() {
-            Phase::Scanning { files, found, current } => {
+            Phase::Scanning {
+                files,
+                found,
+                current,
+            } => {
                 scanning_card(ui, files, found, &current);
                 return;
             }
             Phase::Executing { total } => {
                 card().show(ui, |ui| {
                     ui.set_width(ui.available_width());
-                    ui.label(RichText::new(format!("Cleaning {total} items…")).font(bold(20.0)).color(TEXT));
+                    ui.label(
+                        RichText::new(format!("Cleaning {total} items…"))
+                            .font(bold(20.0))
+                            .color(TEXT),
+                    );
                     ui.add_space(10.0);
                     let w = ui.available_width();
                     progress_bar(ui, w, None);
@@ -682,198 +796,257 @@ impl FileCleanApp {
             _ => {}
         }
 
-        egui::ScrollArea::vertical().auto_shrink([false; 2]).show(ui, |ui| {
-            self.hero(ui);
-            ui.add_space(18.0);
-            let mut goto = None;
-            let stats: Vec<(Kind, (usize, u64, usize, u64))> =
-                Kind::ALL.iter().map(|k| (*k, self.kind_stats(*k))).collect();
-            ui.columns(3, |cols| {
-                for (col, (k, (n, bytes, rec, rec_bytes))) in cols.iter_mut().zip(stats) {
-                    let resp = card().show(col, |ui| {
+        egui::ScrollArea::vertical()
+            .auto_shrink([false; 2])
+            .show(ui, |ui| {
+                self.hero(ui);
+                ui.add_space(18.0);
+                let mut goto = None;
+                let stats: Vec<(Kind, (usize, u64, usize, u64))> = Kind::ALL
+                    .iter()
+                    .map(|k| (*k, self.kind_stats(*k)))
+                    .collect();
+                ui.columns(3, |cols| {
+                    for (col, (k, (n, bytes, rec, rec_bytes))) in cols.iter_mut().zip(stats) {
+                        let resp = card().show(col, |ui| {
+                            ui.set_width(ui.available_width());
+                            ui.horizontal(|ui| {
+                                icon_tile(ui, 40.0, kind_icon(k), kind_color(k));
+                                ui.vertical(|ui| {
+                                    ui.label(
+                                        RichText::new(k.label()).font(semibold(15.5)).color(TEXT),
+                                    );
+                                    ui.label(
+                                        RichText::new(format!("{n} found · {rec} recommended"))
+                                            .font(regular(12.5))
+                                            .color(MUTED),
+                                    );
+                                });
+                            });
+                            ui.add_space(14.0);
+                            ui.label(
+                                RichText::new(human_bytes(bytes))
+                                    .font(bold(30.0))
+                                    .color(TEXT),
+                            );
+                            ui.add_space(8.0);
+                            let frac = if bytes == 0 {
+                                0.0
+                            } else {
+                                rec_bytes as f32 / bytes as f32
+                            };
+                            ratio_bar(ui, frac, kind_color(k));
+                            ui.add_space(4.0);
+                            ui.label(
+                                RichText::new(format!(
+                                    "{} safe to remove  →",
+                                    human_bytes(rec_bytes)
+                                ))
+                                .font(regular(12.5))
+                                .color(kind_color(k)),
+                            );
+                        });
+                        let r = resp.response.interact(Sense::click());
+                        if r.hovered() {
+                            col.painter().rect_stroke(
+                                r.rect,
+                                Rounding::same(R_CARD),
+                                Stroke::new(1.5_f32, alpha(kind_color(k), 160)),
+                            );
+                        }
+                        if r.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
+                            goto = Some(View::Kind(k));
+                        }
+                    }
+                });
+                if let Some(v) = goto {
+                    self.view = v;
+                }
+                ui.add_space(18.0);
+                let mut goto_projects = false;
+                ui.columns(2, |cols| {
+                    let build_bytes: u64 = self.projects.iter().map(|p| p.artifact_bytes).sum();
+                    let dup: usize = self.sprawl.iter().map(|g| g.older.len()).sum();
+                    let resp = card().show(&mut cols[0], |ui| {
                         ui.set_width(ui.available_width());
                         ui.horizontal(|ui| {
-                            icon_tile(ui, 40.0, kind_icon(k), kind_color(k));
+                            icon_tile(ui, 40.0, "📁", TEAL);
                             ui.vertical(|ui| {
-                                ui.label(RichText::new(k.label()).font(semibold(15.5)).color(TEXT));
                                 ui.label(
-                                    RichText::new(format!("{n} found · {rec} recommended"))
+                                    RichText::new("Projects").font(semibold(15.5)).color(TEXT),
+                                );
+                                ui.label(
+                                    RichText::new("Keep your dev folder tidy")
                                         .font(regular(12.5))
                                         .color(MUTED),
                                 );
                             });
                         });
                         ui.add_space(14.0);
-                        ui.label(RichText::new(human_bytes(bytes)).font(bold(30.0)).color(TEXT));
-                        ui.add_space(8.0);
-                        let frac = if bytes == 0 { 0.0 } else { rec_bytes as f32 / bytes as f32 };
-                        ratio_bar(ui, frac, kind_color(k));
-                        ui.add_space(4.0);
-                        ui.label(
-                            RichText::new(format!("{} safe to remove  →", human_bytes(rec_bytes)))
-                                .font(regular(12.5))
-                                .color(kind_color(k)),
-                        );
-                    });
-                    let r = resp.response.interact(Sense::click());
-                    if r.hovered() {
-                        col.painter().rect_stroke(
-                            r.rect,
-                            Rounding::same(R_CARD),
-                            Stroke::new(1.5_f32, alpha(kind_color(k), 160)),
-                        );
-                    }
-                    if r.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
-                        goto = Some(View::Kind(k));
-                    }
-                }
-            });
-            if let Some(v) = goto {
-                self.view = v;
-            }
-            ui.add_space(18.0);
-            let mut goto_projects = false;
-            ui.columns(2, |cols| {
-                let build_bytes: u64 = self.projects.iter().map(|p| p.artifact_bytes).sum();
-                let dup: usize = self.sprawl.iter().map(|g| g.older.len()).sum();
-                let resp = card().show(&mut cols[0], |ui| {
-                    ui.set_width(ui.available_width());
-                    ui.horizontal(|ui| {
-                        icon_tile(ui, 40.0, "📁", TEAL);
-                        ui.vertical(|ui| {
-                            ui.label(RichText::new("Projects").font(semibold(15.5)).color(TEXT));
-                            ui.label(
-                                RichText::new("Keep your dev folder tidy").font(regular(12.5)).color(MUTED),
-                            );
-                        });
-                    });
-                    ui.add_space(14.0);
-                    ui.horizontal(|ui| {
-                        stat(ui, &fmt_int(self.projects.len() as u64), "projects");
-                        ui.add_space(26.0);
-                        stat(ui, &dup.to_string(), "duplicate copies");
-                        ui.add_space(26.0);
-                        stat(ui, &human_bytes(build_bytes), "in build folders");
-                    });
-                });
-                if resp.response.interact(Sense::click()).clicked() {
-                    goto_projects = true;
-                }
-                card().show(&mut cols[1], |ui| {
-                    ui.set_width(ui.available_width());
-                    ui.horizontal(|ui| {
-                        icon_tile(ui, 40.0, "🛡", GREEN);
-                        ui.vertical(|ui| {
-                            ui.label(RichText::new("Last scan").font(semibold(15.5)).color(TEXT));
-                            ui.label(
-                                RichText::new(match self.last_access_reliable {
-                                    Some(true) => "Recently opened files are protected",
-                                    _ => "Windows doesn't record file opens here — age is used",
-                                })
-                                .font(regular(12.5))
-                                .color(MUTED),
-                            );
-                        });
-                    });
-                    ui.add_space(14.0);
-                    if let Some(s) = &self.stats {
                         ui.horizontal(|ui| {
-                            stat(ui, &fmt_int(s.files), "files checked");
+                            stat(ui, &fmt_int(self.projects.len() as u64), "projects");
                             ui.add_space(26.0);
-                            stat(ui, &format!("{:.1}s", s.elapsed_ms as f64 / 1000.0), "scan time");
+                            stat(ui, &dup.to_string(), "duplicate copies");
                             ui.add_space(26.0);
-                            stat(ui, &fmt_int(s.links_skipped + s.protected_skipped), "links & system dirs skipped");
+                            stat(ui, &human_bytes(build_bytes), "in build folders");
                         });
+                    });
+                    if resp.response.interact(Sense::click()).clicked() {
+                        goto_projects = true;
                     }
+                    card().show(&mut cols[1], |ui| {
+                        ui.set_width(ui.available_width());
+                        ui.horizontal(|ui| {
+                            icon_tile(ui, 40.0, "🛡", GREEN);
+                            ui.vertical(|ui| {
+                                ui.label(
+                                    RichText::new("Last scan").font(semibold(15.5)).color(TEXT),
+                                );
+                                ui.label(
+                                    RichText::new(match self.last_access_reliable {
+                                        Some(true) => "Recently opened files are protected",
+                                        _ => "Windows doesn't record file opens here — age is used",
+                                    })
+                                    .font(regular(12.5))
+                                    .color(MUTED),
+                                );
+                            });
+                        });
+                        ui.add_space(14.0);
+                        if let Some(s) = &self.stats {
+                            ui.horizontal(|ui| {
+                                stat(ui, &fmt_int(s.files), "files checked");
+                                ui.add_space(26.0);
+                                stat(
+                                    ui,
+                                    &format!("{:.1}s", s.elapsed_ms as f64 / 1000.0),
+                                    "scan time",
+                                );
+                                ui.add_space(26.0);
+                                stat(
+                                    ui,
+                                    &fmt_int(s.links_skipped + s.protected_skipped),
+                                    "links & system dirs skipped",
+                                );
+                            });
+                        }
+                    });
                 });
+                if goto_projects {
+                    self.view = View::Projects;
+                }
             });
-            if goto_projects {
-                self.view = View::Projects;
-            }
-        });
     }
 
     fn hero(&mut self, ui: &mut Ui) {
         let bg = ui.painter().add(Shape::Noop);
         let total: u64 = self.items.iter().map(|i| i.c.size).sum();
-        let rec: u64 = self.items.iter().filter(|i| i.d.is_recommended()).map(|i| i.c.size).sum();
+        let rec: u64 = self
+            .items
+            .iter()
+            .filter(|i| i.d.is_recommended())
+            .map(|i| i.c.size)
+            .sum();
         let rec_n = self.items.iter().filter(|i| i.d.is_recommended()).count();
         let mut review = false;
-        let inner = egui::Frame::none().inner_margin(Margin::symmetric(34.0, 30.0)).show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            let left_w = (ui.available_width() - 480.0).max(300.0);
-            ui.horizontal(|ui| {
-                ui.vertical(|ui| {
-                    ui.set_width(left_w);
-                    ui.label(RichText::new("READY TO RECLAIM").font(semibold(12.5)).color(alpha(TEAL, 230)));
-                    ui.add_space(2.0);
-                    ui.label(RichText::new(human_bytes(rec)).font(bold(64.0)).color(TEXT));
-                    ui.label(
-                        RichText::new(format!(
-                            "{rec_n} of {} items pre-selected  ·  {} found in total",
-                            self.items.len(),
-                            human_bytes(total)
-                        ))
-                        .font(regular(15.0))
-                        .color(MUTED),
-                    );
-                    ui.add_space(22.0);
-                    ui.horizontal(|ui| {
-                        if primary_button(ui, "Review & clean  →", rec_n > 0).clicked() {
-                            review = true;
-                        }
-                        ui.add_space(6.0);
+        let inner = egui::Frame::none()
+            .inner_margin(Margin::symmetric(34.0, 30.0))
+            .show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                let left_w = (ui.available_width() - 480.0).max(300.0);
+                ui.horizontal(|ui| {
+                    ui.vertical(|ui| {
+                        ui.set_width(left_w);
                         ui.label(
-                            RichText::new("Nothing is removed until you confirm.")
-                                .font(regular(13.0))
-                                .color(FAINT),
+                            RichText::new("READY TO RECLAIM")
+                                .font(semibold(12.5))
+                                .color(alpha(TEAL, 230)),
+                        );
+                        ui.add_space(2.0);
+                        ui.label(RichText::new(human_bytes(rec)).font(bold(64.0)).color(TEXT));
+                        ui.label(
+                            RichText::new(format!(
+                                "{rec_n} of {} items pre-selected  ·  {} found in total",
+                                self.items.len(),
+                                human_bytes(total)
+                            ))
+                            .font(regular(15.0))
+                            .color(MUTED),
+                        );
+                        ui.add_space(22.0);
+                        ui.horizontal(|ui| {
+                            if primary_button(ui, "Review & clean  →", rec_n > 0).clicked() {
+                                review = true;
+                            }
+                            ui.add_space(6.0);
+                            ui.label(
+                                RichText::new("Nothing is removed until you confirm.")
+                                    .font(regular(13.0))
+                                    .color(FAINT),
+                            );
+                        });
+                    });
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        ui.add_space(8.0);
+                        // Legend (fixed width so it does not swallow the row)
+                        ui.allocate_ui_with_layout(
+                            vec2(200.0, 190.0),
+                            Layout::top_down(Align::Min),
+                            |ui| {
+                                ui.add_space(52.0);
+                                for k in Kind::ALL {
+                                    let (_, b, ..) = self.kind_stats(k);
+                                    ui.horizontal(|ui| {
+                                        let (r, _) = ui
+                                            .allocate_exact_size(vec2(10.0, 10.0), Sense::hover());
+                                        ui.painter().circle_filled(r.center(), 5.0, kind_color(k));
+                                        ui.label(
+                                            RichText::new(k.label())
+                                                .font(regular(13.5))
+                                                .color(MUTED),
+                                        );
+                                        ui.label(
+                                            RichText::new(human_bytes(b))
+                                                .font(semibold(13.5))
+                                                .color(TEXT),
+                                        );
+                                    });
+                                }
+                            },
+                        );
+                        ui.add_space(18.0);
+                        let (rect, _) = ui.allocate_exact_size(vec2(190.0, 190.0), Sense::hover());
+                        let segs: Vec<(f64, Color32)> = Kind::ALL
+                            .iter()
+                            .map(|k| (self.kind_stats(*k).1 as f64, kind_color(*k)))
+                            .collect();
+                        donut(ui, rect.center(), 78.0, 20.0, &segs);
+                        ui.painter().text(
+                            rect.center() - vec2(0.0, 10.0),
+                            Align2::CENTER_CENTER,
+                            human_bytes(total),
+                            bold(22.0),
+                            TEXT,
+                        );
+                        ui.painter().text(
+                            rect.center() + vec2(0.0, 18.0),
+                            Align2::CENTER_CENTER,
+                            "found",
+                            regular(12.5),
+                            MUTED,
                         );
                     });
                 });
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    ui.add_space(8.0);
-                    // Legend (fixed width so it does not swallow the row)
-                    ui.allocate_ui_with_layout(vec2(200.0, 190.0), Layout::top_down(Align::Min), |ui| {
-                        ui.add_space(52.0);
-                        for k in Kind::ALL {
-                            let (_, b, ..) = self.kind_stats(k);
-                            ui.horizontal(|ui| {
-                                let (r, _) = ui.allocate_exact_size(vec2(10.0, 10.0), Sense::hover());
-                                ui.painter().circle_filled(r.center(), 5.0, kind_color(k));
-                                ui.label(RichText::new(k.label()).font(regular(13.5)).color(MUTED));
-                                ui.label(RichText::new(human_bytes(b)).font(semibold(13.5)).color(TEXT));
-                            });
-                        }
-                    });
-                    ui.add_space(18.0);
-                    let (rect, _) = ui.allocate_exact_size(vec2(190.0, 190.0), Sense::hover());
-                    let segs: Vec<(f64, Color32)> = Kind::ALL
-                        .iter()
-                        .map(|k| (self.kind_stats(*k).1 as f64, kind_color(*k)))
-                        .collect();
-                    donut(ui, rect.center(), 78.0, 20.0, &segs);
-                    ui.painter().text(
-                        rect.center() - vec2(0.0, 10.0),
-                        Align2::CENTER_CENTER,
-                        human_bytes(total),
-                        bold(22.0),
-                        TEXT,
-                    );
-                    ui.painter().text(
-                        rect.center() + vec2(0.0, 18.0),
-                        Align2::CENTER_CENTER,
-                        "found",
-                        regular(12.5),
-                        MUTED,
-                    );
-                });
             });
-        });
         // Paint the background into the slot reserved before the content.
         let rect = inner.response.rect;
         let shapes = vec![
             gradient_shape(rect, 22.0, rgb(16, 46, 58), rgb(40, 28, 78)),
-            Shape::rect_stroke(rect, Rounding::same(22.0), Stroke::new(1.0_f32, alpha(TEAL, 70))),
+            Shape::rect_stroke(
+                rect,
+                Rounding::same(22.0),
+                Stroke::new(1.0_f32, alpha(TEAL, 70)),
+            ),
         ];
         ui.painter().set(bg, Shape::Vec(shapes));
         if review {
@@ -971,29 +1144,31 @@ impl FileCleanApp {
             return;
         }
 
-        egui::ScrollArea::vertical().auto_shrink([false; 2]).show(ui, |ui| {
-            if kind == Kind::Screenshot {
-                let gap = 16.0;
-                let w = 214.0;
-                let cols = (((ui.available_width() + gap) / (w + gap)).floor() as usize).max(1);
-                let w = (ui.available_width() - gap * (cols as f32 - 1.0)) / cols as f32;
-                for chunk in idx.chunks(cols) {
-                    ui.horizontal(|ui| {
-                        ui.spacing_mut().item_spacing.x = gap;
-                        for &i in chunk {
-                            self.shot_card(ui, i, w);
-                        }
-                    });
-                    ui.add_space(gap - 8.0);
+        egui::ScrollArea::vertical()
+            .auto_shrink([false; 2])
+            .show(ui, |ui| {
+                if kind == Kind::Screenshot {
+                    let gap = 16.0;
+                    let w = 214.0;
+                    let cols = (((ui.available_width() + gap) / (w + gap)).floor() as usize).max(1);
+                    let w = (ui.available_width() - gap * (cols as f32 - 1.0)) / cols as f32;
+                    for chunk in idx.chunks(cols) {
+                        ui.horizontal(|ui| {
+                            ui.spacing_mut().item_spacing.x = gap;
+                            for &i in chunk {
+                                self.shot_card(ui, i, w);
+                            }
+                        });
+                        ui.add_space(gap - 8.0);
+                    }
+                } else {
+                    for &i in &idx {
+                        self.row(ui, i);
+                        ui.add_space(2.0);
+                    }
                 }
-            } else {
-                for &i in &idx {
-                    self.row(ui, i);
-                    ui.add_space(2.0);
-                }
-            }
-            ui.add_space(16.0);
-        });
+                ui.add_space(16.0);
+            });
     }
 
     fn row(&mut self, ui: &mut Ui, i: usize) {
@@ -1003,7 +1178,10 @@ impl FileCleanApp {
         let selected = item.selected;
         let frame = egui::Frame::none()
             .fill(if selected { alpha(color, 14) } else { CARD })
-            .stroke(Stroke::new(1.0_f32, if selected { alpha(color, 110) } else { BORDER }))
+            .stroke(Stroke::new(
+                1.0_f32,
+                if selected { alpha(color, 110) } else { BORDER },
+            ))
             .rounding(14.0_f32)
             .inner_margin(Margin::symmetric(16.0, 12.0));
         let resp = frame.show(ui, |ui| {
@@ -1018,7 +1196,13 @@ impl FileCleanApp {
                 ui.vertical(|ui| {
                     ui.set_width(text_w);
                     elided(ui, &item.c.display_title(), semibold(15.0), TEXT, text_w);
-                    elided(ui, &item.c.path.display().to_string(), regular(12.5), FAINT, text_w);
+                    elided(
+                        ui,
+                        &item.c.path.display().to_string(),
+                        regular(12.5),
+                        FAINT,
+                        text_w,
+                    );
                     ui.add_space(2.0);
                     ui.horizontal_wrapped(|ui| {
                         ui.spacing_mut().item_spacing.x = 6.0;
@@ -1036,7 +1220,11 @@ impl FileCleanApp {
                     ui.add_space(14.0);
                     ui.vertical(|ui| {
                         ui.with_layout(Layout::top_down(Align::Max), |ui| {
-                            ui.label(RichText::new(human_bytes(item.c.size)).font(bold(16.0)).color(TEXT));
+                            ui.label(
+                                RichText::new(human_bytes(item.c.size))
+                                    .font(bold(16.0))
+                                    .color(TEXT),
+                            );
                             ui.label(
                                 RichText::new(format!("{} old", human_age(item.c.age_days(now))))
                                     .font(regular(12.5))
@@ -1067,7 +1255,11 @@ impl FileCleanApp {
         let item = &self.items[i];
         let selected = item.selected;
         let p = ui.painter();
-        p.rect_filled(rect, Rounding::same(16.0), if selected { alpha(TEAL, 16) } else { CARD });
+        p.rect_filled(
+            rect,
+            Rounding::same(16.0),
+            if selected { alpha(TEAL, 16) } else { CARD },
+        );
         p.rect_stroke(
             rect,
             Rounding::same(16.0),
@@ -1088,22 +1280,35 @@ impl FileCleanApp {
             let src = tw / th;
             let uv = if src > target {
                 let f = target / src;
-                Rect::from_min_max(egui::pos2((1.0 - f) / 2.0, 0.0), egui::pos2((1.0 + f) / 2.0, 1.0))
+                Rect::from_min_max(
+                    egui::pos2((1.0 - f) / 2.0, 0.0),
+                    egui::pos2((1.0 + f) / 2.0, 1.0),
+                )
             } else {
                 let f = src / target;
-                Rect::from_min_max(egui::pos2(0.0, (1.0 - f) / 2.0), egui::pos2(1.0, (1.0 + f) / 2.0))
+                Rect::from_min_max(
+                    egui::pos2(0.0, (1.0 - f) / 2.0),
+                    egui::pos2(1.0, (1.0 + f) / 2.0),
+                )
             };
             egui::Image::new((tex.id(), img_rect.size()))
                 .uv(uv)
                 .rounding(10.0_f32)
                 .paint_at(ui, img_rect);
             if !selected {
-                ui.painter().rect_filled(img_rect, Rounding::same(10.0), alpha(BG, 40));
+                ui.painter()
+                    .rect_filled(img_rect, Rounding::same(10.0), alpha(BG, 40));
             }
         } else {
-            ui.painter().rect_filled(img_rect, Rounding::same(10.0), CARD_HI);
             ui.painter()
-                .text(img_rect.center(), Align2::CENTER_CENTER, "🖼", regular(28.0), FAINT);
+                .rect_filled(img_rect, Rounding::same(10.0), CARD_HI);
+            ui.painter().text(
+                img_rect.center(),
+                Align2::CENTER_CENTER,
+                "🖼",
+                regular(28.0),
+                FAINT,
+            );
             if !item.c.cloud_only {
                 self.thumbs.request(&path);
             }
@@ -1146,11 +1351,20 @@ impl FileCleanApp {
         p.text(
             egui::pos2(rect.left() + 12.0, img_rect.bottom() + 46.0),
             Align2::LEFT_CENTER,
-            format!("{}  ·  {} old", human_bytes(item.c.size), human_age(item.c.age_days(now))),
+            format!(
+                "{}  ·  {} old",
+                human_bytes(item.c.size),
+                human_age(item.c.age_days(now))
+            ),
             regular(12.5),
             MUTED,
         );
-        let tip = format!("{}\n\n{}\n{}", item.c.path.display(), item.d.why(), item.c.reasons.join("\n"));
+        let tip = format!(
+            "{}\n\n{}\n{}",
+            item.c.path.display(),
+            item.d.why(),
+            item.c.reasons.join("\n")
+        );
         let resp = resp.on_hover_text(tip);
         resp.context_menu(|ui| {
             if ui.button("Open").clicked() {
@@ -1173,10 +1387,16 @@ impl FileCleanApp {
         if self.projects.is_empty() {
             card().show(ui, |ui| {
                 ui.set_width(ui.available_width());
-                ui.label(RichText::new("No projects found yet").font(bold(18.0)).color(TEXT));
                 ui.label(
-                    RichText::new("Add your code folder (for example C:\\dev) in Settings, then rescan.")
-                        .color(MUTED),
+                    RichText::new("No projects found yet")
+                        .font(bold(18.0))
+                        .color(TEXT),
+                );
+                ui.label(
+                    RichText::new(
+                        "Add your code folder (for example C:\\dev) in Settings, then rescan.",
+                    )
+                    .color(MUTED),
                 );
             });
             return;
@@ -1307,43 +1527,53 @@ impl FileCleanApp {
             });
             return;
         }
-        egui::ScrollArea::vertical().auto_shrink([false; 2]).show(ui, |ui| {
-            for e in self.activity.iter().rev() {
-                let (label, color) = match (e.op.as_str(), e.ok) {
-                    (_, false) => ("FAILED", ROSE),
-                    ("recycle", _) => ("RECYCLED", TEAL),
-                    ("delete", _) => ("DELETED", ROSE),
-                    ("move", _) => ("ARCHIVED", VIOLET),
-                    ("undo-move", _) => ("RESTORED", GREEN),
-                    _ => ("SKIPPED", AMBER),
-                };
-                egui::Frame::none()
-                    .fill(CARD)
-                    .rounding(12.0_f32)
-                    .inner_margin(Margin::symmetric(14.0, 10.0))
-                    .show(ui, |ui| {
-                        ui.set_width(ui.available_width());
-                        ui.horizontal(|ui| {
-                            pill(ui, label, color, alpha(color, 26));
-                            ui.label(RichText::new(e.path.display().to_string()).color(TEXT));
-                            if let Some(err) = &e.error {
-                                ui.label(RichText::new(err).color(ROSE));
-                            }
-                            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                                ui.label(RichText::new(human_bytes(e.bytes)).color(MUTED));
+        egui::ScrollArea::vertical()
+            .auto_shrink([false; 2])
+            .show(ui, |ui| {
+                for e in self.activity.iter().rev() {
+                    let (label, color) = match (e.op.as_str(), e.ok) {
+                        (_, false) => ("FAILED", ROSE),
+                        ("recycle", _) => ("RECYCLED", TEAL),
+                        ("delete", _) => ("DELETED", ROSE),
+                        ("move", _) => ("ARCHIVED", VIOLET),
+                        ("undo-move", _) => ("RESTORED", GREEN),
+                        _ => ("SKIPPED", AMBER),
+                    };
+                    egui::Frame::none()
+                        .fill(CARD)
+                        .rounding(12.0_f32)
+                        .inner_margin(Margin::symmetric(14.0, 10.0))
+                        .show(ui, |ui| {
+                            ui.set_width(ui.available_width());
+                            ui.horizontal(|ui| {
+                                pill(ui, label, color, alpha(color, 26));
+                                ui.label(RichText::new(e.path.display().to_string()).color(TEXT));
+                                if let Some(err) = &e.error {
+                                    ui.label(RichText::new(err).color(ROSE));
+                                }
+                                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                                    ui.label(RichText::new(human_bytes(e.bytes)).color(MUTED));
+                                });
                             });
                         });
-                    });
-                ui.add_space(4.0);
-            }
-        });
+                    ui.add_space(4.0);
+                }
+            });
     }
 
     fn undo(&mut self, ctx: &egui::Context) {
-        let moves: Vec<JournalEntry> = self.activity.iter().filter(|e| e.op == "move").cloned().collect();
+        let moves: Vec<JournalEntry> = self
+            .activity
+            .iter()
+            .filter(|e| e.op == "move")
+            .cloned()
+            .collect();
         if self.demo {
             for e in &moves {
-                self.activity.push(JournalEntry { op: "undo-move".into(), ..e.clone() });
+                self.activity.push(JournalEntry {
+                    op: "undo-move".into(),
+                    ..e.clone()
+                });
             }
             self.toast(ctx, format!("Restored {} folders", moves.len()));
             return;
@@ -1366,103 +1596,148 @@ impl FileCleanApp {
 
     fn settings_view(&mut self, ui: &mut Ui) {
         let mut changed_policy = false;
-        egui::ScrollArea::vertical().auto_shrink([false; 2]).show(ui, |ui| {
-            card().show(ui, |ui| {
-                ui.set_width(ui.available_width());
-                ui.label(RichText::new("Folders to scan").font(semibold(16.0)).color(TEXT));
-                ui.add_space(8.0);
-                let mut remove = None;
-                for (n, r) in self.settings.roots.iter().enumerate() {
-                    ui.horizontal(|ui| {
-                        ui.label(RichText::new("📁").color(TEAL));
-                        ui.label(RichText::new(r.display().to_string()).color(TEXT));
-                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                            if ui.button("Remove").clicked() {
-                                remove = Some(n);
-                            }
+        egui::ScrollArea::vertical()
+            .auto_shrink([false; 2])
+            .show(ui, |ui| {
+                card().show(ui, |ui| {
+                    ui.set_width(ui.available_width());
+                    ui.label(
+                        RichText::new("Folders to scan")
+                            .font(semibold(16.0))
+                            .color(TEXT),
+                    );
+                    ui.add_space(8.0);
+                    let mut remove = None;
+                    for (n, r) in self.settings.roots.iter().enumerate() {
+                        ui.horizontal(|ui| {
+                            ui.label(RichText::new("📁").color(TEAL));
+                            ui.label(RichText::new(r.display().to_string()).color(TEXT));
+                            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                                if ui.button("Remove").clicked() {
+                                    remove = Some(n);
+                                }
+                            });
                         });
-                    });
-                }
-                if let Some(n) = remove {
-                    self.settings.roots.remove(n);
-                }
-                ui.add_space(6.0);
-                if ghost_button(ui, "Add folder…", TEAL).clicked() {
-                    if let Some(dir) = rfd::FileDialog::new().pick_folder() {
-                        if !self.settings.roots.contains(&dir) {
-                            self.settings.roots.push(dir);
+                    }
+                    if let Some(n) = remove {
+                        self.settings.roots.remove(n);
+                    }
+                    ui.add_space(6.0);
+                    if ghost_button(ui, "Add folder…", TEAL).clicked() {
+                        if let Some(dir) = rfd::FileDialog::new().pick_folder() {
+                            if !self.settings.roots.contains(&dir) {
+                                self.settings.roots.push(dir);
+                            }
                         }
                     }
-                }
-                ui.add_space(6.0);
-                ui.checkbox(&mut self.settings.scan_build_artifacts, "Look for build folders (node_modules, target, .venv …)");
-            });
-            ui.add_space(14.0);
-            card().show(ui, |ui| {
-                ui.set_width(ui.available_width());
-                ui.label(RichText::new("How careful to be").font(semibold(16.0)).color(TEXT));
-                ui.add_space(8.0);
-                let p = &mut self.settings.policy;
-                egui::Grid::new("policy").num_columns(2).spacing([24.0, 12.0]).show(ui, |ui| {
-                    let mut days = |ui: &mut Ui, label: &str, v: &mut u32| {
-                        ui.label(RichText::new(label).color(MUTED));
-                        changed_policy |= ui
-                            .add(egui::DragValue::new(v).range(0..=3650).suffix(" days"))
-                            .changed();
-                        ui.end_row();
-                    };
-                    days(ui, "Screenshots older than", &mut p.screenshot_min_age_days);
-                    days(ui, "Installers downloaded more than", &mut p.installer_min_age_days);
-                    days(ui, "Uninstalled setup files untouched for", &mut p.installer_unused_age_days);
-                    days(ui, "Projects idle for (build folders)", &mut p.artifact_min_idle_days);
-                    days(ui, "Never pre-select files opened in the last", &mut p.recent_open_days);
-                    ui.label(RichText::new("Screenshot confidence").color(MUTED));
-                    changed_policy |= ui
-                        .add(egui::Slider::new(&mut p.screenshot_min_confidence, 0.3..=1.0))
-                        .changed();
-                    ui.end_row();
+                    ui.add_space(6.0);
+                    ui.checkbox(
+                        &mut self.settings.scan_build_artifacts,
+                        "Look for build folders (node_modules, target, .venv …)",
+                    );
                 });
-                ui.add_space(10.0);
-                ui.label(RichText::new("Never touch paths containing (one per line)").color(MUTED));
-                if ui
-                    .add(egui::TextEdit::multiline(&mut self.exclude_text).desired_rows(3).desired_width(f32::INFINITY))
-                    .changed()
-                {
-                    self.settings.policy.exclude = self
-                        .exclude_text
-                        .lines()
-                        .map(|l| l.trim().to_string())
-                        .filter(|l| !l.is_empty())
-                        .collect();
-                    changed_policy = true;
+                ui.add_space(14.0);
+                card().show(ui, |ui| {
+                    ui.set_width(ui.available_width());
+                    ui.label(
+                        RichText::new("How careful to be")
+                            .font(semibold(16.0))
+                            .color(TEXT),
+                    );
+                    ui.add_space(8.0);
+                    let p = &mut self.settings.policy;
+                    egui::Grid::new("policy")
+                        .num_columns(2)
+                        .spacing([24.0, 12.0])
+                        .show(ui, |ui| {
+                            let mut days = |ui: &mut Ui, label: &str, v: &mut u32| {
+                                ui.label(RichText::new(label).color(MUTED));
+                                changed_policy |= ui
+                                    .add(egui::DragValue::new(v).range(0..=3650).suffix(" days"))
+                                    .changed();
+                                ui.end_row();
+                            };
+                            days(ui, "Screenshots older than", &mut p.screenshot_min_age_days);
+                            days(
+                                ui,
+                                "Installers downloaded more than",
+                                &mut p.installer_min_age_days,
+                            );
+                            days(
+                                ui,
+                                "Uninstalled setup files untouched for",
+                                &mut p.installer_unused_age_days,
+                            );
+                            days(
+                                ui,
+                                "Projects idle for (build folders)",
+                                &mut p.artifact_min_idle_days,
+                            );
+                            days(
+                                ui,
+                                "Never pre-select files opened in the last",
+                                &mut p.recent_open_days,
+                            );
+                            ui.label(RichText::new("Screenshot confidence").color(MUTED));
+                            changed_policy |= ui
+                                .add(egui::Slider::new(
+                                    &mut p.screenshot_min_confidence,
+                                    0.3..=1.0,
+                                ))
+                                .changed();
+                            ui.end_row();
+                        });
+                    ui.add_space(10.0);
+                    ui.label(
+                        RichText::new("Never touch paths containing (one per line)").color(MUTED),
+                    );
+                    if ui
+                        .add(
+                            egui::TextEdit::multiline(&mut self.exclude_text)
+                                .desired_rows(3)
+                                .desired_width(f32::INFINITY),
+                        )
+                        .changed()
+                    {
+                        self.settings.policy.exclude = self
+                            .exclude_text
+                            .lines()
+                            .map(|l| l.trim().to_string())
+                            .filter(|l| !l.is_empty())
+                            .collect();
+                        changed_policy = true;
+                    }
+                });
+                ui.add_space(14.0);
+                card().show(ui, |ui| {
+                    ui.set_width(ui.available_width());
+                    ui.label(
+                        RichText::new("Default delete action")
+                            .font(semibold(16.0))
+                            .color(TEXT),
+                    );
+                    ui.add_space(6.0);
+                    ui.radio_value(
+                        &mut self.settings.delete_mode,
+                        DeleteMode::RecycleBin,
+                        "Move to the Recycle Bin (recoverable)",
+                    );
+                    ui.radio_value(
+                        &mut self.settings.delete_mode,
+                        DeleteMode::Permanent,
+                        "Delete permanently (frees space immediately; not secure erasure)",
+                    );
+                });
+                ui.add_space(16.0);
+                if primary_button(ui, "Save settings", true).clicked() {
+                    let ctx = ui.ctx().clone();
+                    match self.settings.save() {
+                        Ok(()) if self.demo => self.toast(&ctx, "Saved (demo mode)"),
+                        Ok(()) => self.toast(&ctx, "Settings saved"),
+                        Err(e) => self.toast(&ctx, format!("Could not save: {e}")),
+                    }
                 }
             });
-            ui.add_space(14.0);
-            card().show(ui, |ui| {
-                ui.set_width(ui.available_width());
-                ui.label(RichText::new("Default delete action").font(semibold(16.0)).color(TEXT));
-                ui.add_space(6.0);
-                ui.radio_value(
-                    &mut self.settings.delete_mode,
-                    DeleteMode::RecycleBin,
-                    "Move to the Recycle Bin (recoverable)",
-                );
-                ui.radio_value(
-                    &mut self.settings.delete_mode,
-                    DeleteMode::Permanent,
-                    "Delete permanently (frees space immediately; not secure erasure)",
-                );
-            });
-            ui.add_space(16.0);
-            if primary_button(ui, "Save settings", true).clicked() {
-                let ctx = ui.ctx().clone();
-                match self.settings.save() {
-                    Ok(()) if self.demo => self.toast(&ctx, "Saved (demo mode)"),
-                    Ok(()) => self.toast(&ctx, "Settings saved"),
-                    Err(e) => self.toast(&ctx, format!("Could not save: {e}")),
-                }
-            }
-        });
         if changed_policy {
             self.redecide();
         }
@@ -1471,7 +1746,9 @@ impl FileCleanApp {
     // ---------- overlays ----------
 
     fn modal_ui(&mut self, ctx: &egui::Context) {
-        let Some(modal) = self.modal.clone() else { return };
+        let Some(modal) = self.modal.clone() else {
+            return;
+        };
         let mut close = false;
         let mut confirmed = false;
         let resp = egui::Modal::new(egui::Id::new("fc-modal"))
@@ -1642,7 +1919,9 @@ impl FileCleanApp {
     }
 
     fn toast_ui(&mut self, ctx: &egui::Context) {
-        let Some((msg, t0)) = self.toast.clone() else { return };
+        let Some((msg, t0)) = self.toast.clone() else {
+            return;
+        };
         let now = ctx.input(|i| i.time);
         if now - t0 > 5.0 {
             self.toast = None;
@@ -1735,7 +2014,11 @@ fn ratio_bar(ui: &mut Ui, frac: f32, color: Color32) {
 }
 
 fn toggle_chip(ui: &mut Ui, on: &mut bool, text: &str, color: Color32) {
-    let g = ui.painter().layout_no_wrap(text.to_string(), semibold(13.0), if *on { BG } else { MUTED });
+    let g = ui.painter().layout_no_wrap(
+        text.to_string(),
+        semibold(13.0),
+        if *on { BG } else { MUTED },
+    );
     let size = vec2(g.size().x + 26.0, 34.0);
     let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
     let p = ui.painter();
@@ -1746,7 +2029,10 @@ fn toggle_chip(ui: &mut Ui, on: &mut bool, text: &str, color: Color32) {
         p.rect_stroke(rect, Rounding::same(17.0), Stroke::new(1.0_f32, BORDER));
     }
     p.galley(rect.center() - g.size() / 2.0, g, MUTED);
-    if resp.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
+    if resp
+        .on_hover_cursor(egui::CursorIcon::PointingHand)
+        .clicked()
+    {
         *on = !*on;
     }
 }
@@ -1757,10 +2043,17 @@ fn scanning_card(ui: &mut Ui, files: u64, found: usize, current: &str) {
         ui.horizontal(|ui| {
             icon_tile(ui, 48.0, "🔍", TEAL);
             ui.vertical(|ui| {
-                ui.label(RichText::new("Scanning your folders…").font(bold(22.0)).color(TEXT));
                 ui.label(
-                    RichText::new(format!("{} files checked  ·  {found} candidates so far", fmt_int(files)))
-                        .color(MUTED),
+                    RichText::new("Scanning your folders…")
+                        .font(bold(22.0))
+                        .color(TEXT),
+                );
+                ui.label(
+                    RichText::new(format!(
+                        "{} files checked  ·  {found} candidates so far",
+                        fmt_int(files)
+                    ))
+                    .color(MUTED),
                 );
             });
         });
@@ -1774,7 +2067,13 @@ fn scanning_card(ui: &mut Ui, files: u64, found: usize, current: &str) {
 }
 
 fn ellipsize(ui: &Ui, text: &str, font: egui::FontId, max_w: f32) -> String {
-    let fits = |s: &str| ui.painter().layout_no_wrap(s.to_string(), font.clone(), TEXT).size().x <= max_w;
+    let fits = |s: &str| {
+        ui.painter()
+            .layout_no_wrap(s.to_string(), font.clone(), TEXT)
+            .size()
+            .x
+            <= max_w
+    };
     if fits(text) {
         return text.to_string();
     }
@@ -1815,8 +2114,18 @@ fn hold_button(ui: &mut Ui, start: &mut Option<f64>, preview: Option<f32>) -> bo
         p.rect_filled(fill, Rounding::same(12.0), ROSE);
     }
     p.rect_stroke(rect, Rounding::same(12.0), Stroke::new(1.0_f32, ROSE));
-    let label = if t > 0.0 { "Keep holding…" } else { "Hold to delete forever" };
-    p.text(rect.center(), Align2::CENTER_CENTER, label, semibold(14.5), if t > 0.5 { BG } else { ROSE });
+    let label = if t > 0.0 {
+        "Keep holding…"
+    } else {
+        "Hold to delete forever"
+    };
+    p.text(
+        rect.center(),
+        Align2::CENTER_CENTER,
+        label,
+        semibold(14.5),
+        if t > 0.5 { BG } else { ROSE },
+    );
     if t >= 1.0 && preview.is_none() {
         *start = None;
         return true;
@@ -1842,7 +2151,8 @@ fn gradient_shape(rect: Rect, rounding: f32, a: Color32, b: Color32) -> Shape {
         }
     }
     let color_at = |p: egui::Pos2| {
-        let t = ((p.x - rect.left()) / rect.width() * 0.7 + (p.y - rect.top()) / rect.height() * 0.3)
+        let t = ((p.x - rect.left()) / rect.width() * 0.7
+            + (p.y - rect.top()) / rect.height() * 0.3)
             .clamp(0.0, 1.0);
         lerp_color(a, b, t)
     };
@@ -1876,7 +2186,10 @@ mod tests {
         assert!(!app.items.is_empty());
         assert!(app.items.iter().all(|i| i.selected == i.d.is_recommended()));
         // The 1-day-old Figma installer and 3-day-old screenshot are hidden by policy.
-        assert!(app.items.iter().all(|i| !i.c.file_name().starts_with("Figma")));
+        assert!(app
+            .items
+            .iter()
+            .all(|i| !i.c.file_name().starts_with("Figma")));
         assert!(app.selected_count() > 0);
     }
 
@@ -1886,7 +2199,11 @@ mod tests {
         app.select_none(None);
         assert_eq!(app.selected_count(), 0);
         app.select_recommended(Some(Kind::Installer));
-        assert!(app.items.iter().filter(|i| i.selected).all(|i| i.c.kind == Kind::Installer));
+        assert!(app
+            .items
+            .iter()
+            .filter(|i| i.selected)
+            .all(|i| i.c.kind == Kind::Installer));
         assert!(app.selected_count() > 0);
     }
 }

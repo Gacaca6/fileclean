@@ -19,17 +19,34 @@ fn scan_json_and_dry_run_change_nothing() {
     png.extend([8, 6, 0, 0, 0, 0, 0, 0, 0]);
     std::fs::write(&file, &png).unwrap();
     let old = std::time::SystemTime::now() - std::time::Duration::from_secs(60 * 86_400);
-    std::fs::OpenOptions::new().write(true).open(&file).unwrap().set_modified(old).unwrap();
+    std::fs::OpenOptions::new()
+        .write(true)
+        .open(&file)
+        .unwrap()
+        .set_modified(old)
+        .unwrap();
 
-    let out = bin().args(["scan", "--json", "--root"]).arg(tmp.path()).output().unwrap();
-    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let out = bin()
+        .args(["scan", "--json", "--root"])
+        .arg(tmp.path())
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
     let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
     let items = v.as_array().unwrap();
     assert_eq!(items.len(), 1);
     assert_eq!(items[0]["candidate"]["kind"], "screenshot");
     assert_eq!(items[0]["decision"]["decision"], "recommend");
 
-    let out = bin().args(["clean", "--root"]).arg(tmp.path()).output().unwrap();
+    let out = bin()
+        .args(["clean", "--root"])
+        .arg(tmp.path())
+        .output()
+        .unwrap();
     assert!(out.status.success());
     assert!(String::from_utf8_lossy(&out.stdout).contains("Dry run"));
     assert!(file.exists(), "dry run must not delete");
@@ -39,7 +56,11 @@ fn scan_json_and_dry_run_change_nothing() {
         .arg(tmp.path())
         .output()
         .unwrap();
-    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
     assert!(!file.exists(), "execute must delete");
 }
 

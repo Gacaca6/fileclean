@@ -114,7 +114,16 @@ pub fn version_string(bytes: &[u8], key: &str) -> Option<String> {
 
 const INSTALLER_EXTS: &[&str] = &["exe", "msi", "msix", "msixbundle", "appx", "appxbundle"];
 const INSTALLER_NAME_HINTS: &[&str] = &[
-    "setup", "install", "-x64", "_x64", "x86_64", "win64", "amd64", "-win", "_win", "bootstrapper",
+    "setup",
+    "install",
+    "-x64",
+    "_x64",
+    "x86_64",
+    "win64",
+    "amd64",
+    "-win",
+    "_win",
+    "bootstrapper",
 ];
 const INSTALLER_ENGINES: &[(&str, &str)] = &[
     ("Inno Setup", "Inno Setup"),
@@ -146,10 +155,9 @@ pub fn classify_installer(e: &FileEntry, apps: &InstalledApps) -> Option<Candida
             if !bytes.starts_with(b"MZ") {
                 return None; // not a Windows program at all
             }
-            if let Some((_, engine)) = INSTALLER_ENGINES
-                .iter()
-                .find(|(sig, _)| contains(&bytes, sig.as_bytes()) || contains(&bytes, &utf16le(sig)))
-            {
+            if let Some((_, engine)) = INSTALLER_ENGINES.iter().find(|(sig, _)| {
+                contains(&bytes, sig.as_bytes()) || contains(&bytes, &utf16le(sig))
+            }) {
                 conf += 0.5;
                 reasons.push(format!("Built with the {engine} installer engine"));
             }
@@ -202,18 +210,52 @@ pub fn classify_installer(e: &FileEntry, apps: &InstalledApps) -> Option<Candida
 }
 
 const IMAGE_EXTS: &[&str] = &["png", "jpg", "jpeg", "webp", "bmp"];
-const SCREENSHOT_DIRS: &[&str] = &["screenshots", "screen captures", "sharex", "greenshot", "lightshot"];
+const SCREENSHOT_DIRS: &[&str] = &[
+    "screenshots",
+    "screen captures",
+    "sharex",
+    "greenshot",
+    "lightshot",
+];
 const SCREENSHOT_PREFIXES: &[&str] = &[
-    "screenshot", "screen shot", "screen_shot", "screencapture", "screen capture", "capture",
-    "snip", "cleanshot", "scr_", "snapshot",
+    "screenshot",
+    "screen shot",
+    "screen_shot",
+    "screencapture",
+    "screen capture",
+    "capture",
+    "snip",
+    "cleanshot",
+    "scr_",
+    "snapshot",
 ];
 
 /// Resolutions of common displays (and their 125/150 % scaled sizes).
 const DISPLAY_SIZES: &[(u32, u32)] = &[
-    (1920, 1080), (2560, 1440), (3840, 2160), (1366, 768), (1536, 864), (1440, 900),
-    (1280, 720), (1600, 900), (1280, 800), (1680, 1050), (1920, 1200), (2560, 1600),
-    (2880, 1800), (3440, 1440), (2736, 1824), (2256, 1504), (3000, 2000), (2160, 1440),
-    (2496, 1664), (1280, 1024), (1024, 768), (2048, 1152), (3024, 1964), (3456, 2234),
+    (1920, 1080),
+    (2560, 1440),
+    (3840, 2160),
+    (1366, 768),
+    (1536, 864),
+    (1440, 900),
+    (1280, 720),
+    (1600, 900),
+    (1280, 800),
+    (1680, 1050),
+    (1920, 1200),
+    (2560, 1600),
+    (2880, 1800),
+    (3440, 1440),
+    (2736, 1824),
+    (2256, 1504),
+    (3000, 2000),
+    (2160, 1440),
+    (2496, 1664),
+    (1280, 1024),
+    (1024, 768),
+    (2048, 1152),
+    (3024, 1964),
+    (3456, 2234),
 ];
 
 /// Pasted images in chat tools are saved as `image.png`, `image (3).png`, `image_12.png`.
@@ -313,7 +355,10 @@ mod tests {
         blob.extend([0, 0, 0, 0]); // terminator + padding
         blob.extend(utf16le("Acme Studio"));
         blob.extend([0, 0]);
-        assert_eq!(version_string(&blob, "ProductName").as_deref(), Some("Acme Studio"));
+        assert_eq!(
+            version_string(&blob, "ProductName").as_deref(),
+            Some("Acme Studio")
+        );
         assert_eq!(version_string(&blob, "FileDescription"), None);
     }
 

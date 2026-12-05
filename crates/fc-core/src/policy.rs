@@ -61,8 +61,7 @@ impl Decision {
 
 pub fn decide(c: &Candidate, p: &Policy, now: SystemTime, last_access_reliable: bool) -> Decision {
     let path_l = c.path.to_string_lossy().to_lowercase();
-    if p
-        .exclude
+    if p.exclude
         .iter()
         .any(|x| !x.trim().is_empty() && path_l.contains(&x.trim().to_lowercase()))
     {
@@ -87,7 +86,10 @@ pub fn decide(c: &Candidate, p: &Policy, now: SystemTime, last_access_reliable: 
         }
         Kind::Installer => {
             if age < p.installer_min_age_days as f64 {
-                Decision::Hide(format!("Downloaded in the last {} days", p.installer_min_age_days))
+                Decision::Hide(format!(
+                    "Downloaded in the last {} days",
+                    p.installer_min_age_days
+                ))
             } else if c.install_status == Some(InstallStatus::InstalledAlready) {
                 Decision::Recommend("The app is already installed".into())
             } else if age >= p.installer_unused_age_days as f64 {
