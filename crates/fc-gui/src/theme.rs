@@ -101,9 +101,18 @@ pub fn install_fonts(ctx: &egui::Context) {
 
     let embedded: [(&str, &'static [u8]); 6] = [
         ("inter", include_bytes!("../assets/fonts/Inter-Regular.ttf")),
-        ("inter-m", include_bytes!("../assets/fonts/Inter-Medium.ttf")),
-        ("inter-sb", include_bytes!("../assets/fonts/Inter-SemiBold.ttf")),
-        ("sora-sb", include_bytes!("../assets/fonts/Sora-SemiBold.ttf")),
+        (
+            "inter-m",
+            include_bytes!("../assets/fonts/Inter-Medium.ttf"),
+        ),
+        (
+            "inter-sb",
+            include_bytes!("../assets/fonts/Inter-SemiBold.ttf"),
+        ),
+        (
+            "sora-sb",
+            include_bytes!("../assets/fonts/Sora-SemiBold.ttf"),
+        ),
         ("sora-b", include_bytes!("../assets/fonts/Sora-Bold.ttf")),
         (
             "jbmono",

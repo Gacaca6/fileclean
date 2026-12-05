@@ -123,7 +123,12 @@ mod tests {
         let icon = super::app_icon();
         let px = |x: usize, y: usize| {
             let i = (y * 64 + x) * 4;
-            [icon.rgba[i], icon.rgba[i + 1], icon.rgba[i + 2], icon.rgba[i + 3]]
+            [
+                icon.rgba[i],
+                icon.rgba[i + 1],
+                icon.rgba[i + 2],
+                icon.rgba[i + 3],
+            ]
         };
         assert_eq!(px(0, 0)[3], 0, "rounded corner is transparent");
         assert_eq!(px(6, 32), [242, 85, 29, 255], "tile is ember");

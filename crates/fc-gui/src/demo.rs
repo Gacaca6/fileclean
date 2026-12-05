@@ -387,7 +387,7 @@ pub fn fake_screenshot(seed: usize) -> ColorImage {
                 let bw = r.range(110, 230);
                 let bh = r.range(18, 40);
                 if i % 2 == 0 {
-                    c.rect(w - bw - 20, y, bw, bh, rgb(52, 212, 194));
+                    c.rect(w - bw - 20, y, bw, bh, rgb(126, 166, 152));
                 } else {
                     c.rect(96, y, bw, bh, rgb(224, 227, 238));
                 }
@@ -402,7 +402,7 @@ pub fn fake_screenshot(seed: usize) -> ColorImage {
             c.rect(0, 0, w, 26, rgb(223, 226, 234));
             c.rect(60, 6, w - 120, 14, rgb(255, 255, 255));
             let mut hero = Canvas::new(w - 40, 70, rgb(0, 0, 0));
-            hero.vgrad(accents[seed % 5], rgb(139, 124, 255));
+            hero.vgrad(accents[seed % 5], rgb(92, 100, 128));
             for y in 0..70 {
                 for x in 0..(w - 40) {
                     c.px[(36 + y) * w + 20 + x] = hero.px[y * (w - 40) + x];
@@ -421,9 +421,9 @@ pub fn fake_screenshot(seed: usize) -> ColorImage {
             c.rect(0, 0, w, 14, rgb(36, 38, 48));
             for line in 0..18 {
                 let y = 22 + line * 10;
-                c.rect(10, y, 6, 5, rgb(61, 220, 151));
+                c.rect(10, y, 6, 5, rgb(126, 166, 152));
                 let color = if line == 14 {
-                    rgb(255, 92, 122)
+                    rgb(190, 132, 132)
                 } else {
                     rgb(170, 176, 190)
                 };
@@ -434,12 +434,12 @@ pub fn fake_screenshot(seed: usize) -> ColorImage {
         _ => {
             // Error dialog on a desktop
             let mut c = Canvas::new(w, h, rgb(0, 0, 0));
-            c.vgrad(rgb(24, 56, 120), rgb(70, 30, 110));
+            c.vgrad(rgb(38, 48, 68), rgb(52, 46, 64));
             c.rect(92, 50, 200, 116, rgb(250, 250, 252));
-            c.rect(92, 50, 200, 22, rgb(255, 92, 122));
+            c.rect(92, 50, 200, 22, rgb(190, 132, 132));
             c.rect(108, 86, 160, 6, rgb(120, 124, 140));
             c.rect(108, 100, 120, 6, rgb(160, 164, 178));
-            c.rect(212, 136, 64, 18, rgb(96, 165, 250));
+            c.rect(212, 136, 64, 18, rgb(120, 150, 190));
             c.image()
         }
     }

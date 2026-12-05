@@ -3,8 +3,8 @@
 
 use crate::theme::*;
 use eframe::egui::{
-    self, pos2, vec2, Align2, Color32, CursorIcon, FontId, Painter, Pos2, Rect, Response,
-    Rounding, Sense, Shape, Stroke, Ui, Vec2,
+    self, pos2, vec2, Align2, Color32, CursorIcon, FontId, Painter, Pos2, Rect, Response, Rounding,
+    Sense, Shape, Stroke, Ui, Vec2,
 };
 use std::f32::consts::TAU;
 
@@ -79,7 +79,13 @@ pub fn paint_icon(p: &Painter, rect: Rect, icon: Icon, color: Color32) {
         }
         Icon::Image => {
             rrect(2.5, 4.0, 15.0, 12.0, 2.0);
-            line(&[(2.5, 13.0), (6.5, 9.5), (9.5, 12.0), (12.5, 9.0), (17.0, 13.0)]);
+            line(&[
+                (2.5, 13.0),
+                (6.5, 9.5),
+                (9.5, 12.0),
+                (12.5, 9.0),
+                (17.0, 13.0),
+            ]);
         }
         Icon::Cube => {
             line(&[
@@ -261,7 +267,7 @@ fn button_core(
     let font = semibold(13.5);
     let galley = ui
         .painter()
-        .layout_no_wrap(text.to_string(), font, Color32::WHITE);
+        .layout_no_wrap(text.to_string(), font, Color32::PLACEHOLDER);
     let icon_w = if trailing.is_some() { 24.0 } else { 0.0 };
     let size = vec2(galley.size().x + 32.0 + icon_w, height);
     let sense = if enabled {
@@ -271,10 +277,7 @@ fn button_core(
     };
     let (rect, resp) = ui.allocate_exact_size(size, sense);
     let fg = paint(ui.painter(), rect, resp.hovered() && enabled);
-    let text_pos = pos2(
-        rect.left() + 16.0,
-        rect.center().y - galley.size().y / 2.0,
-    );
+    let text_pos = pos2(rect.left() + 16.0, rect.center().y - galley.size().y / 2.0);
     ui.painter().galley(text_pos, galley.clone(), fg);
     if let Some(ic) = trailing {
         let r = Rect::from_center_size(
@@ -329,9 +332,7 @@ pub fn secondary_button(ui: &mut Ui, text: &str) -> Response {
 
 pub fn secondary_button_icon(ui: &mut Ui, text: &str, leading: Option<Icon>) -> Response {
     let font = semibold(13.5);
-    let galley = ui
-        .painter()
-        .layout_no_wrap(text.to_string(), font, TEXT);
+    let galley = ui.painter().layout_no_wrap(text.to_string(), font, TEXT);
     let icon_w = if leading.is_some() { 24.0 } else { 0.0 };
     let size = vec2(galley.size().x + 32.0 + icon_w, 38.0);
     let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
@@ -390,7 +391,7 @@ pub fn segmented(ui: &mut Ui, options: &[(String, usize)], selected: usize) -> O
         .map(|(label, n)| {
             let g = ui
                 .painter()
-                .layout_no_wrap(label.clone(), label_font.clone(), TEXT);
+                .layout_no_wrap(label.clone(), label_font.clone(), Color32::PLACEHOLDER);
             let c = ui
                 .painter()
                 .layout_no_wrap(n.to_string(), count_font.clone(), MUTED);
@@ -405,11 +406,8 @@ pub fn segmented(ui: &mut Ui, options: &[(String, usize)], selected: usize) -> O
     let (outer, _) = ui.allocate_exact_size(vec2(total, 40.0), Sense::hover());
     ui.painter()
         .rect_filled(outer, Rounding::same(R_CTRL), SURFACE);
-    ui.painter().rect_stroke(
-        outer,
-        Rounding::same(R_CTRL),
-        Stroke::new(1.0_f32, BORDER),
-    );
+    ui.painter()
+        .rect_stroke(outer, Rounding::same(R_CTRL), Stroke::new(1.0_f32, BORDER));
     let mut x = outer.left() + pad;
     let mut clicked = None;
     for (i, ((g, c), w)) in parts.into_iter().zip(widths).enumerate() {
@@ -444,8 +442,7 @@ pub fn pill(ui: &mut Ui, text: &str, fg: Color32, bg: Color32) -> Response {
         .layout_no_wrap(text.to_string(), semibold(11.5), fg);
     let size = galley.size() + vec2(16.0, 9.0);
     let (rect, resp) = ui.allocate_exact_size(size, Sense::hover());
-    ui.painter()
-        .rect_filled(rect, Rounding::same(R_CHIP), bg);
+    ui.painter().rect_filled(rect, Rounding::same(R_CHIP), bg);
     ui.painter()
         .galley(rect.center() - galley.size() / 2.0, galley, fg);
     resp
@@ -460,11 +457,8 @@ pub fn path_chip(ui: &mut Ui, text: &str) -> Response {
     let (rect, resp) = ui.allocate_exact_size(size, Sense::hover());
     ui.painter()
         .rect_filled(rect, Rounding::same(R_CHIP), SURFACE);
-    ui.painter().rect_stroke(
-        rect,
-        Rounding::same(R_CHIP),
-        Stroke::new(1.0_f32, BORDER),
-    );
+    ui.painter()
+        .rect_stroke(rect, Rounding::same(R_CHIP), Stroke::new(1.0_f32, BORDER));
     ui.painter()
         .galley(rect.center() - galley.size() / 2.0, galley, TEXT_2);
     resp
