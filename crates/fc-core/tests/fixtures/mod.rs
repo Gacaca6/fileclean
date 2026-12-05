@@ -91,6 +91,7 @@ pub struct Tree {
     pub _tmp: tempfile::TempDir,
     pub root: PathBuf,
     pub outside: PathBuf,
+    pub junction_made: bool,
 }
 
 /// The standard fixture: a fake user folder with every kind of clutter.
@@ -140,9 +141,14 @@ pub fn standard_tree() -> Tree {
 
     // Something outside the root, reachable only through a junction.
     write(&outside.join("Screenshot secret.png"), &png_bytes(1920, 1080));
-    let _ = junction(&root.join("Desktop/link-to-outside"), &outside);
+    let junction_made = junction(&root.join("Desktop/link-to-outside"), &outside);
 
-    Tree { _tmp: tmp, root, outside }
+    Tree {
+        _tmp: tmp,
+        root,
+        outside,
+        junction_made,
+    }
 }
 
 pub fn filled(byte: u8, len: usize) -> Vec<u8> {

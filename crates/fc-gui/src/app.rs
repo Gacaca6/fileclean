@@ -405,8 +405,12 @@ impl FileCleanApp {
 
     pub fn ui(&mut self, ctx: &egui::Context) {
         if !self.styled {
+            // Fonts registered with set_fonts only exist from the next frame on,
+            // so this frame draws nothing and asks for another one.
             theme::apply(ctx);
             self.styled = true;
+            ctx.request_repaint();
+            return;
         }
         if self.demo && !self.demo_thumbs_loaded {
             let shots: Vec<PathBuf> = self
@@ -453,7 +457,7 @@ impl FileCleanApp {
                 egui::Frame::none()
                     .fill(SIDEBAR)
                     .inner_margin(Margin::symmetric(18.0, 24.0))
-                    .stroke(Stroke::new(1.0, BORDER)),
+                    .stroke(Stroke::new(1.0_f32, BORDER)),
             )
             .show(ctx, |ui| {
                 ui.horizontal(|ui| {
@@ -490,9 +494,9 @@ impl FileCleanApp {
                     ui.add_space(10.0);
                     egui::Frame::none()
                         .fill(alpha(TEAL, 14))
-                        .stroke(Stroke::new(1.0, alpha(TEAL, 60)))
-                        .rounding(12.0)
-                        .inner_margin(12.0)
+                        .stroke(Stroke::new(1.0_f32, alpha(TEAL, 60)))
+                        .rounding(12.0_f32)
+                        .inner_margin(12.0_f32)
                         .show(ui, |ui| {
                             ui.set_width(ui.available_width());
                             ui.label(RichText::new("🛡  Safe by design").font(semibold(13.5)).color(TEAL));
@@ -624,7 +628,7 @@ impl FileCleanApp {
             .frame(
                 egui::Frame::none()
                     .fill(SIDEBAR)
-                    .stroke(Stroke::new(1.0, BORDER))
+                    .stroke(Stroke::new(1.0_f32, BORDER))
                     .inner_margin(Margin::symmetric(34.0, 0.0)),
             )
             .show(ctx, |ui| {
@@ -714,7 +718,7 @@ impl FileCleanApp {
                         col.painter().rect_stroke(
                             r.rect,
                             Rounding::same(R_CARD),
-                            Stroke::new(1.5, alpha(kind_color(k), 160)),
+                            Stroke::new(1.5_f32, alpha(kind_color(k), 160)),
                         );
                     }
                     if r.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
@@ -865,7 +869,7 @@ impl FileCleanApp {
         let rect = inner.response.rect;
         let shapes = vec![
             gradient_shape(rect, 22.0, rgb(16, 46, 58), rgb(40, 28, 78)),
-            Shape::rect_stroke(rect, Rounding::same(22.0), Stroke::new(1.0, alpha(TEAL, 70))),
+            Shape::rect_stroke(rect, Rounding::same(22.0), Stroke::new(1.0_f32, alpha(TEAL, 70))),
         ];
         ui.painter().set(bg, Shape::Vec(shapes));
         if review {
@@ -995,8 +999,8 @@ impl FileCleanApp {
         let selected = item.selected;
         let frame = egui::Frame::none()
             .fill(if selected { alpha(color, 14) } else { CARD })
-            .stroke(Stroke::new(1.0, if selected { alpha(color, 110) } else { BORDER }))
-            .rounding(14.0)
+            .stroke(Stroke::new(1.0_f32, if selected { alpha(color, 110) } else { BORDER }))
+            .rounding(14.0_f32)
             .inner_margin(Margin::symmetric(16.0, 12.0));
         let resp = frame.show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -1064,11 +1068,11 @@ impl FileCleanApp {
             rect,
             Rounding::same(16.0),
             if selected {
-                Stroke::new(2.0, TEAL)
+                Stroke::new(2.0_f32, TEAL)
             } else if resp.hovered() {
-                Stroke::new(1.0, alpha(TEAL, 120))
+                Stroke::new(1.0_f32, alpha(TEAL, 120))
             } else {
-                Stroke::new(1.0, BORDER)
+                Stroke::new(1.0_f32, BORDER)
             },
         );
         let img_rect = Rect::from_min_size(rect.min + vec2(8.0, 8.0), vec2(w - 16.0, 128.0));
@@ -1087,7 +1091,7 @@ impl FileCleanApp {
             };
             egui::Image::new((tex.id(), img_rect.size()))
                 .uv(uv)
-                .rounding(10.0)
+                .rounding(10.0_f32)
                 .paint_at(ui, img_rect);
             if !selected {
                 ui.painter().rect_filled(img_rect, Rounding::same(10.0), alpha(BG, 40));
@@ -1196,7 +1200,7 @@ impl FileCleanApp {
                     for (gi, g) in self.sprawl.iter().enumerate() {
                         egui::Frame::none()
                             .fill(CARD_HI)
-                            .rounding(12.0)
+                            .rounding(12.0_f32)
                             .inner_margin(Margin::symmetric(14.0, 10.0))
                             .show(ui, |ui| {
                                 ui.set_width(ui.available_width());
@@ -1305,7 +1309,7 @@ impl FileCleanApp {
                 };
                 egui::Frame::none()
                     .fill(CARD)
-                    .rounding(12.0)
+                    .rounding(12.0_f32)
                     .inner_margin(Margin::symmetric(14.0, 10.0))
                     .show(ui, |ui| {
                         ui.set_width(ui.available_width());
@@ -1462,7 +1466,7 @@ impl FileCleanApp {
         let mut confirmed = false;
         let resp = egui::Modal::new(egui::Id::new("fc-modal"))
             .backdrop_color(alpha(Color32::BLACK, 170))
-            .frame(card().inner_margin(28.0).shadow(egui::epaint::Shadow {
+            .frame(card().inner_margin(28.0_f32).shadow(egui::epaint::Shadow {
                 offset: vec2(0.0, 18.0),
                 blur: 48.0,
                 spread: 0.0,
@@ -1528,7 +1532,7 @@ impl FileCleanApp {
                                 "You can restore everything from the Recycle Bin. Files that changed since the scan are skipped.",
                             )
                         };
-                        egui::Frame::none().fill(bg).rounding(10.0).inner_margin(12.0).show(ui, |ui| {
+                        egui::Frame::none().fill(bg).rounding(10.0_f32).inner_margin(12.0_f32).show(ui, |ui| {
                             ui.set_width(ui.available_width());
                             ui.label(RichText::new(text).font(regular(13.0)).color(fg));
                         });
@@ -1641,8 +1645,8 @@ impl FileCleanApp {
             .show(ctx, |ui| {
                 egui::Frame::none()
                     .fill(CARD_HI)
-                    .stroke(Stroke::new(1.0, alpha(TEAL, 120)))
-                    .rounding(14.0)
+                    .stroke(Stroke::new(1.0_f32, alpha(TEAL, 120)))
+                    .rounding(14.0_f32)
                     .inner_margin(Margin::symmetric(18.0, 14.0))
                     .show(ui, |ui| {
                         ui.horizontal(|ui| {
@@ -1729,7 +1733,7 @@ fn toggle_chip(ui: &mut Ui, on: &mut bool, text: &str, color: Color32) {
         p.rect_filled(rect, Rounding::same(17.0), color);
     } else {
         p.rect_filled(rect, Rounding::same(17.0), CARD);
-        p.rect_stroke(rect, Rounding::same(17.0), Stroke::new(1.0, BORDER));
+        p.rect_stroke(rect, Rounding::same(17.0), Stroke::new(1.0_f32, BORDER));
     }
     p.galley(rect.center() - g.size() / 2.0, g, MUTED);
     if resp.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
@@ -1800,7 +1804,7 @@ fn hold_button(ui: &mut Ui, start: &mut Option<f64>, preview: Option<f32>) -> bo
         fill.set_width(rect.width() * t);
         p.rect_filled(fill, Rounding::same(12.0), ROSE);
     }
-    p.rect_stroke(rect, Rounding::same(12.0), Stroke::new(1.0, ROSE));
+    p.rect_stroke(rect, Rounding::same(12.0), Stroke::new(1.0_f32, ROSE));
     let label = if t > 0.0 { "Keep holding…" } else { "Hold to delete forever" };
     p.text(rect.center(), Align2::CENTER_CENTER, label, semibold(14.5), if t > 0.5 { BG } else { ROSE });
     if t >= 1.0 && preview.is_none() {

@@ -11,9 +11,9 @@ use std::f32::consts::TAU;
 pub fn card() -> egui::Frame {
     egui::Frame::none()
         .fill(CARD)
-        .stroke(Stroke::new(1.0, BORDER))
+        .stroke(Stroke::new(1.0_f32, BORDER))
         .rounding(R_CARD)
-        .inner_margin(20.0)
+        .inner_margin(20.0_f32)
 }
 
 /// Rectangle filled with a horizontal gradient from `a` to `b`.
@@ -135,13 +135,13 @@ pub fn paint_check(ui: &Ui, rect: Rect, checked: bool, hovered: bool, accent: Co
         let a = rect.left_center() + vec2(4.5, 0.5);
         let b = rect.center_bottom() + vec2(-1.5, -5.0);
         let c = rect.right_top() + vec2(-4.5, 5.0);
-        p.add(Shape::line(vec![a, b, c], Stroke::new(2.2, BG)));
+        p.add(Shape::line(vec![a, b, c], Stroke::new(2.2_f32, BG)));
     } else {
         p.rect_filled(rect, Rounding::same(6.0), alpha(BG, 200));
         p.rect_stroke(
             rect,
             Rounding::same(6.0),
-            Stroke::new(1.5, if hovered { accent } else { FAINT }),
+            Stroke::new(1.5_f32, if hovered { accent } else { FAINT }),
         );
     }
 }
@@ -184,7 +184,7 @@ pub fn ghost_button(ui: &mut Ui, text: &str, color: Color32) -> Response {
     let fill = if resp.hovered() { alpha(color, 36) } else { alpha(color, 18) };
     ui.painter().rect_filled(rect, Rounding::same(12.0), fill);
     ui.painter()
-        .rect_stroke(rect, Rounding::same(12.0), Stroke::new(1.0, alpha(color, 120)));
+        .rect_stroke(rect, Rounding::same(12.0), Stroke::new(1.0_f32, alpha(color, 120)));
     ui.painter()
         .galley(rect.center() - galley.size() / 2.0, galley, color);
     resp.on_hover_cursor(egui::CursorIcon::PointingHand)

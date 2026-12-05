@@ -87,7 +87,7 @@ impl ProjectCollector {
                 path,
             });
         }
-        out.sort_by(|a, b| b.last_activity.cmp(&a.last_activity));
+        out.sort_by_key(|p| std::cmp::Reverse(p.last_activity));
         out
     }
 }
@@ -149,7 +149,7 @@ pub fn base_name(name: &str) -> String {
     ];
     let lower = name.to_lowercase();
     let mut tokens: Vec<&str> = lower
-        .split(|c: char| matches!(c, '-' | '_' | ' ' | '.' | '(' | ')'))
+        .split(['-', '_', ' ', '.', '(', ')'])
         .filter(|t| !t.is_empty())
         .collect();
     while tokens.len() > 1 {
@@ -187,7 +187,7 @@ pub fn find_sprawl(projects: &[Project]) -> Vec<SprawlGroup> {
         .into_iter()
         .filter(|(_, v)| v.len() >= 2)
         .map(|(base, mut v)| {
-            v.sort_by(|a, b| b.last_activity.cmp(&a.last_activity));
+            v.sort_by_key(|p| std::cmp::Reverse(p.last_activity));
             let keep = v.remove(0);
             SprawlGroup { base, keep, older: v }
         })

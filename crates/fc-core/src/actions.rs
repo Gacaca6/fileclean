@@ -171,8 +171,8 @@ fn unique_destination(dir: &Path, name: &std::ffi::OsStr) -> PathBuf {
 fn preflight(guard: &Guard, a: &PlannedAction) -> Result<(), String> {
     guard.check_action_target(&a.path)?;
     let md = fs::symlink_metadata(&a.path).map_err(|_| "no longer exists".to_string())?;
-    if md.file_type().is_symlink() {
-        return Err("is now a link or junction".into());
+    if md.file_type().is_symlink() || crate::sys::is_reparse_link(&a.path, &md) {
+        return Err("is a link or junction".into());
     }
     if md.is_dir() != a.is_dir {
         return Err("changed type since the scan".into());

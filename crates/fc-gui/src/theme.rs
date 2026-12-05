@@ -127,9 +127,9 @@ pub fn apply(ctx: &egui::Context) {
     v.extreme_bg_color = Color32::from_rgb(12, 16, 26);
     v.faint_bg_color = CARD;
     v.window_rounding = Rounding::same(R_CARD);
-    v.window_stroke = Stroke::new(1.0, BORDER);
+    v.window_stroke = Stroke::new(1.0_f32, BORDER);
     v.selection.bg_fill = alpha(TEAL, 70);
-    v.selection.stroke = Stroke::new(1.0, TEAL);
+    v.selection.stroke = Stroke::new(1.0_f32, TEAL);
     v.hyperlink_color = TEAL;
     v.override_text_color = None;
 
@@ -143,21 +143,21 @@ pub fn apply(ctx: &egui::Context) {
     ] {
         wv.rounding = Rounding::same(R_CTRL);
     }
-    w.noninteractive.bg_stroke = Stroke::new(1.0, BORDER);
-    w.noninteractive.fg_stroke = Stroke::new(1.0, TEXT);
+    w.noninteractive.bg_stroke = Stroke::new(1.0_f32, BORDER);
+    w.noninteractive.fg_stroke = Stroke::new(1.0_f32, TEXT);
     w.noninteractive.bg_fill = CARD;
     w.inactive.bg_fill = CARD_HI;
     w.inactive.weak_bg_fill = CARD_HI;
-    w.inactive.bg_stroke = Stroke::new(1.0, BORDER);
-    w.inactive.fg_stroke = Stroke::new(1.0, TEXT);
+    w.inactive.bg_stroke = Stroke::new(1.0_f32, BORDER);
+    w.inactive.fg_stroke = Stroke::new(1.0_f32, TEXT);
     w.hovered.bg_fill = Color32::from_rgb(34, 45, 66);
     w.hovered.weak_bg_fill = Color32::from_rgb(34, 45, 66);
-    w.hovered.bg_stroke = Stroke::new(1.0, alpha(TEAL, 140));
-    w.hovered.fg_stroke = Stroke::new(1.5, TEXT);
+    w.hovered.bg_stroke = Stroke::new(1.0_f32, alpha(TEAL, 140));
+    w.hovered.fg_stroke = Stroke::new(1.5_f32, TEXT);
     w.active.bg_fill = Color32::from_rgb(42, 54, 80);
     w.active.weak_bg_fill = Color32::from_rgb(42, 54, 80);
-    w.active.bg_stroke = Stroke::new(1.0, TEAL);
-    w.active.fg_stroke = Stroke::new(1.5, TEXT);
+    w.active.bg_stroke = Stroke::new(1.0_f32, TEAL);
+    w.active.fg_stroke = Stroke::new(1.5_f32, TEXT);
     style.visuals = v;
 
     style.spacing.item_spacing = egui::vec2(10.0, 8.0);

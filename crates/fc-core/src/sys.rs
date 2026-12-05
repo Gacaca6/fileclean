@@ -22,6 +22,21 @@ pub fn is_cloud_only(md: &Metadata) -> bool {
     }
 }
 
+/// True for junctions and other link-like reparse points (but not OneDrive
+/// placeholders, which `read_link` cannot resolve).
+pub fn is_reparse_link(path: &std::path::Path, md: &Metadata) -> bool {
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        md.file_attributes() & 0x400 != 0 && std::fs::read_link(path).is_ok()
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = (path, md);
+        false
+    }
+}
+
 /// `(DisplayName, DisplayVersion)` of every program in the Uninstall keys.
 pub fn installed_programs() -> Vec<(String, Option<String>)> {
     #[cfg(windows)]

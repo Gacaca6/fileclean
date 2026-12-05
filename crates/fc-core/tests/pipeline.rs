@@ -4,7 +4,7 @@ use fc_core::journal::undo_moves;
 use fc_core::*;
 use fixtures::*;
 use std::fs;
-use std::path::PathBuf;
+use std::path::Path;
 use std::sync::atomic::AtomicBool;
 use std::time::SystemTime;
 
@@ -15,9 +15,9 @@ fn apps() -> InstalledApps {
     ])
 }
 
-fn run_scan(root: &PathBuf) -> ScanReport {
+fn run_scan(root: &Path) -> ScanReport {
     let cancel = AtomicBool::new(false);
-    scan(&ScanOptions::new(vec![root.clone()]), &apps(), &cancel, |_| {})
+    scan(&ScanOptions::new(vec![root.to_path_buf()]), &apps(), &cancel, |_| {})
 }
 
 fn names(r: &ScanReport, kind: Kind) -> Vec<String> {
@@ -96,6 +96,11 @@ fn finds_build_artifacts_and_projects() {
 #[test]
 fn never_follows_junctions_out_of_the_root() {
     let t = standard_tree();
+    if cfg!(windows) {
+        assert!(t.junction_made, "test setup: mklink /J failed");
+        let md = fs::symlink_metadata(t.root.join("Desktop/link-to-outside")).unwrap();
+        println!("junction file_type: {:?}, is_symlink={}", md.file_type(), md.file_type().is_symlink());
+    }
     let r = run_scan(&t.root);
     for c in &r.candidates {
         assert!(

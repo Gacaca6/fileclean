@@ -116,7 +116,7 @@ pub fn scan(
             let path = entry.path();
 
             // Symlinks and junctions: never followed, never classified.
-            if entry.depth() > 0 && (entry.path_is_symlink() || entry.file_type().is_symlink()) {
+            if entry.depth() > 0 && is_link(&entry) {
                 report.stats.links_skipped += 1;
                 continue;
             }
@@ -213,6 +213,26 @@ pub fn scan(
         current: PathBuf::new(),
     });
     report
+}
+
+/// Symlinks and junctions. Junctions are reparse points that `read_link`
+/// resolves; OneDrive/cloud folders are reparse points it does not, and those
+/// are scanned normally.
+fn is_link(entry: &walkdir::DirEntry) -> bool {
+    if entry.path_is_symlink() || entry.file_type().is_symlink() {
+        return true;
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x400;
+        if let Ok(md) = entry.metadata() {
+            if md.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0 {
+                return std::fs::read_link(entry.path()).is_ok();
+            }
+        }
+    }
+    false
 }
 
 fn artifact_candidate(dir: &Path, label: &str, cancel: &AtomicBool) -> Candidate {
