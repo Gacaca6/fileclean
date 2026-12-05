@@ -499,13 +499,11 @@ pub fn check_row(ui: &mut Ui, value: &mut bool, text: &str) -> Response {
         *value = !*value;
         resp.mark_changed();
     }
-    let boxr = Rect::from_min_size(
-        rect.left_center() - vec2(0.0, 9.0),
-        vec2(18.0, 18.0),
-    );
+    let boxr = Rect::from_min_size(rect.left_center() - vec2(0.0, 9.0), vec2(18.0, 18.0));
     paint_check(ui, boxr, *value, resp.hovered());
     let text_pos = egui::pos2(boxr.right() + 10.0, rect.center().y - galley.size().y / 2.0);
-    ui.painter().galley(text_pos, galley, if resp.hovered() { TEXT } else { TEXT_2 });
+    ui.painter()
+        .galley(text_pos, galley, if resp.hovered() { TEXT } else { TEXT_2 });
     resp.on_hover_cursor(egui::CursorIcon::PointingHand)
 }
 

@@ -1052,12 +1052,21 @@ impl FileCleanApp {
         let right_w = w - gap - left_w;
         // Both cards share one height that fits under the category cards at
         // the default window size, as on the design board.
-        let card_h = 228.0;
+        // In the scroll area the inner height is the viewport's, so this is
+        // the space left above the action bar.
+        let avail = ui.available_height();
+        let card_h = if avail.is_finite() {
+            (avail - 2.0).clamp(216.0, 420.0)
+        } else {
+            216.0
+        };
+        // Card margins (26) + header row (32 + 8 + 2), then 43px rows.
+        let rows = (((card_h - 68.0) / 43.0).floor() as usize).clamp(3, 6);
         let mut goto = None;
         ui.horizontal_top(|ui| {
             ui.spacing_mut().item_spacing.x = gap;
             // Largest items
-            ui.allocate_ui_with_layout(vec2(left_w, 300.0), Layout::top_down(Align::Min), |ui| {
+            ui.allocate_ui_with_layout(vec2(left_w, card_h + 8.0), Layout::top_down(Align::Min), |ui| {
                 card()
                     .inner_margin(Margin {
                         left: 20.0,
@@ -1072,7 +1081,7 @@ impl FileCleanApp {
                             ui.label(RichText::new("Largest items").font(heading(16.0)).color(TEXT));
                             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                                 ui.label(
-                                    RichText::new(format!("Top 4 of {}", self.items.len()))
+                                    RichText::new(format!("Top {} of {}", rows.min(self.items.len()), self.items.len()))
                                         .font(regular(12.0))
                                         .color(MUTED),
                                 );
@@ -1081,7 +1090,7 @@ impl FileCleanApp {
                         ui.add_space(2.0);
                         ui.spacing_mut().item_spacing.y = 0.0;
                         let now = SystemTime::now();
-                        for it in self.items.iter().take(4) {
+                        for it in self.items.iter().take(rows) {
                             let (rect, resp) = ui.allocate_exact_size(
                                 vec2(ui.available_width(), 43.0),
                                 Sense::click(),
@@ -1134,7 +1143,7 @@ impl FileCleanApp {
                     });
             });
             // Project copies
-            ui.allocate_ui_with_layout(vec2(right_w, 300.0), Layout::top_down(Align::Min), |ui| {
+            ui.allocate_ui_with_layout(vec2(right_w, card_h + 8.0), Layout::top_down(Align::Min), |ui| {
                 card().show(ui, |ui| {
                     ui.set_width(right_w - 40.0);
                     ui.set_min_height(card_h - 40.0);
@@ -1164,14 +1173,14 @@ impl FileCleanApp {
                             )
                         } else {
                             format!(
-                                "{} projects have older copies next to them. Archiving keeps them, out of the way.",
+                                "{} projects have older copies next to them.",
                                 self.sprawl.len()
                             )
                         })
                         .font(regular(13.0))
                         .color(MUTED),
                     );
-                    for g in self.sprawl.iter().take(2) {
+                    for g in self.sprawl.iter().take(if rows >= 4 { 3 } else { 2 }) {
                         let (rect, _) =
                             ui.allocate_exact_size(vec2(ui.available_width(), 32.0), Sense::hover());
                         let p = ui.painter();
