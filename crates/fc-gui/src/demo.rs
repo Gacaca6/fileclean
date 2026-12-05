@@ -56,7 +56,14 @@ fn shot(i: usize, days: f64, kb: u64, dims: (u32, u32), generic: bool) -> Candid
             .duration_since(SystemTime::UNIX_EPOCH)
             .map(|d| d.as_secs())
             .unwrap_or(0);
-        format!("Screenshot {} {:06}.png", civil_date(secs), (secs % 86_400) * 7 % 240_000)
+        let t = (secs + i as u64 * 15_473) % 86_400;
+        format!(
+            "Screenshot {} {:02}{:02}{:02}.png",
+            civil_date(secs),
+            t / 3600,
+            (t / 60) % 60,
+            t % 60
+        )
     };
     let folder = if generic { "Downloads" } else { r"Pictures\Screenshots" };
     let mut c = base(home(&format!(r"{folder}\{name}")), Kind::Screenshot, kb * 1024, days);
@@ -164,7 +171,7 @@ pub fn projects() -> Vec<Project> {
         p("todo-app", &["Node"], true, 160.0, 388),
         p("landing-page", &["Node"], true, 200.0, 0),
     ];
-    v.sort_by(|a, b| b.last_activity.cmp(&a.last_activity));
+    v.sort_by_key(|p| std::cmp::Reverse(p.last_activity));
     v
 }
 
@@ -237,7 +244,7 @@ fn rgb(r: u8, g: u8, b: u8) -> Color32 {
 /// A small fake "screenshot": code editor, chat, browser, terminal or error dialog.
 pub fn fake_screenshot(seed: usize) -> ColorImage {
     let (w, h) = (384, 216);
-    let mut r = Rng(0x9E37_79B9_7F4A_7C15 ^ (seed as u64 + 1) * 0x1000_0001);
+    let mut r = Rng(0x9E37_79B9_7F4A_7C15 ^ ((seed as u64 + 1) * 0x1000_0001));
     let accents = [rgb(52, 212, 194), rgb(139, 124, 255), rgb(245, 184, 75), rgb(255, 92, 122), rgb(96, 165, 250)];
     match seed % 5 {
         0 => {

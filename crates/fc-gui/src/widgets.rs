@@ -274,7 +274,7 @@ pub fn elided(ui: &mut Ui, text: &str, font: egui::FontId, color: Color32, max_w
         let mut lo = 0;
         let mut hi = chars.len();
         while lo < hi {
-            let mid = (lo + hi + 1) / 2;
+            let mid = (lo + hi).div_ceil(2);
             let cand: String = chars[..mid].iter().collect::<String>() + "…";
             if fits(&cand, ui) {
                 lo = mid;

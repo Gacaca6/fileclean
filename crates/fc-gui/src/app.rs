@@ -166,7 +166,7 @@ impl FileCleanApp {
             })
             .filter(|i| i.d.is_visible())
             .collect();
-        items.sort_by(|a, b| b.c.size.cmp(&a.c.size));
+        items.sort_by_key(|i| std::cmp::Reverse(i.c.size));
         self.items = items;
         self.sprawl = find_sprawl(&r.projects);
         self.projects = r.projects;
@@ -480,7 +480,7 @@ impl FileCleanApp {
                 ui.add_space(14.0);
                 section_label(ui, "ORGANIZE");
                 let pc = (!self.projects.is_empty()).then_some(self.projects.len());
-                self.nav_item(ui, "🗂", "Projects", pc, View::Projects, TEAL);
+                self.nav_item(ui, "📁", "Projects", pc, View::Projects, TEAL);
                 let ac = (!self.activity.is_empty()).then_some(self.activity.len());
                 self.nav_item(ui, "🕘", "Activity", ac, View::Activity, TEAL);
                 self.nav_item(ui, "⚙", "Settings", None, View::Settings, TEAL);
@@ -499,6 +499,7 @@ impl FileCleanApp {
                         .inner_margin(12.0_f32)
                         .show(ui, |ui| {
                             ui.set_width(ui.available_width());
+                            ui.with_layout(Layout::top_down(Align::Min), |ui| {
                             ui.label(RichText::new("🛡  Safe by design").font(semibold(13.5)).color(TEAL));
                             ui.add_space(2.0);
                             ui.label(
@@ -508,6 +509,7 @@ impl FileCleanApp {
                                 .font(regular(12.0))
                                 .color(MUTED),
                             );
+                            });
                         });
                     if self.demo {
                         ui.add_space(10.0);
@@ -737,7 +739,7 @@ impl FileCleanApp {
                 let resp = card().show(&mut cols[0], |ui| {
                     ui.set_width(ui.available_width());
                     ui.horizontal(|ui| {
-                        icon_tile(ui, 40.0, "🗂", TEAL);
+                        icon_tile(ui, 40.0, "📁", TEAL);
                         ui.vertical(|ui| {
                             ui.label(RichText::new("Projects").font(semibold(15.5)).color(TEXT));
                             ui.label(
@@ -799,8 +801,10 @@ impl FileCleanApp {
         let mut review = false;
         let inner = egui::Frame::none().inner_margin(Margin::symmetric(34.0, 30.0)).show(ui, |ui| {
             ui.set_width(ui.available_width());
+            let left_w = (ui.available_width() - 480.0).max(300.0);
             ui.horizontal(|ui| {
                 ui.vertical(|ui| {
+                    ui.set_width(left_w);
                     ui.label(RichText::new("READY TO RECLAIM").font(semibold(12.5)).color(alpha(TEAL, 230)));
                     ui.add_space(2.0);
                     ui.label(RichText::new(human_bytes(rec)).font(bold(64.0)).color(TEXT));
@@ -828,9 +832,9 @@ impl FileCleanApp {
                 });
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                     ui.add_space(8.0);
-                    // Legend
-                    ui.vertical(|ui| {
-                        ui.add_space(30.0);
+                    // Legend (fixed width so it does not swallow the row)
+                    ui.allocate_ui_with_layout(vec2(200.0, 190.0), Layout::top_down(Align::Min), |ui| {
+                        ui.add_space(52.0);
                         for k in Kind::ALL {
                             let (_, b, ..) = self.kind_stats(k);
                             ui.horizontal(|ui| {
@@ -849,14 +853,14 @@ impl FileCleanApp {
                         .collect();
                     donut(ui, rect.center(), 78.0, 20.0, &segs);
                     ui.painter().text(
-                        rect.center() - vec2(0.0, 8.0),
+                        rect.center() - vec2(0.0, 10.0),
                         Align2::CENTER_CENTER,
                         human_bytes(total),
                         bold(22.0),
                         TEXT,
                     );
                     ui.painter().text(
-                        rect.center() + vec2(0.0, 16.0),
+                        rect.center() + vec2(0.0, 18.0),
                         Align2::CENTER_CENTER,
                         "found",
                         regular(12.5),
@@ -1184,7 +1188,7 @@ impl FileCleanApp {
                 card().show(ui, |ui| {
                     ui.set_width(ui.available_width());
                     ui.horizontal(|ui| {
-                        icon_tile(ui, 40.0, "📂", VIOLET);
+                        icon_tile(ui, 40.0, "📁", VIOLET);
                         ui.vertical(|ui| {
                             ui.label(RichText::new("Copies of the same project").font(semibold(16.0)).color(TEXT));
                             ui.label(
@@ -1239,9 +1243,15 @@ impl FileCleanApp {
                                 .map(|d| d.as_secs_f64() / 86_400.0)
                                 .unwrap_or(0.0);
                             ui.vertical(|ui| {
-                                ui.label(RichText::new(&p.name).font(semibold(14.5)).color(TEXT));
-                                ui.label(
-                                    RichText::new(p.path.display().to_string()).font(regular(11.5)).color(FAINT),
+                                ui.add(
+                                    egui::Label::new(RichText::new(&p.name).font(semibold(14.5)).color(TEXT))
+                                        .extend(),
+                                );
+                                ui.add(
+                                    egui::Label::new(
+                                        RichText::new(p.path.display().to_string()).font(regular(11.5)).color(FAINT),
+                                    )
+                                    .extend(),
                                 );
                             });
                             ui.horizontal(|ui| {
@@ -1501,11 +1511,11 @@ impl FileCleanApp {
                         });
                         ui.add_space(16.0);
                         let mut biggest: Vec<&Item> = self.items.iter().filter(|i| i.selected).collect();
-                        biggest.sort_by(|a, b| b.c.size.cmp(&a.c.size));
+                        biggest.sort_by_key(|i| std::cmp::Reverse(i.c.size));
                         for it in biggest.iter().take(5) {
                             ui.horizontal(|ui| {
                                 ui.label(RichText::new(kind_icon(it.c.kind)).color(kind_color(it.c.kind)));
-                                elided(ui, &it.c.file_name(), regular(13.5), TEXT, 330.0);
+                                elided(ui, &it.c.display_title(), regular(13.5), TEXT, 330.0);
                                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                                     ui.label(RichText::new(human_bytes(it.c.size)).font(semibold(13.5)).color(MUTED));
                                 });
@@ -1558,7 +1568,7 @@ impl FileCleanApp {
                             return;
                         };
                         ui.horizontal(|ui| {
-                            icon_tile(ui, 48.0, "🗂", VIOLET);
+                            icon_tile(ui, 48.0, "📁", VIOLET);
                             ui.vertical(|ui| {
                                 ui.label(
                                     RichText::new(format!("Archive {} copies of “{}”?", group.older.len(), group.base))
@@ -1771,7 +1781,7 @@ fn ellipsize(ui: &Ui, text: &str, font: egui::FontId, max_w: f32) -> String {
     let chars: Vec<char> = text.chars().collect();
     let (mut lo, mut hi) = (0, chars.len());
     while lo < hi {
-        let mid = (lo + hi + 1) / 2;
+        let mid = (lo + hi).div_ceil(2);
         let cand: String = chars[..mid].iter().collect::<String>() + "…";
         if fits(&cand) {
             lo = mid;

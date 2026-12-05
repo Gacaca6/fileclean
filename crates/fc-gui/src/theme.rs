@@ -36,7 +36,7 @@ pub fn kind_icon(k: Kind) -> &'static str {
     match k {
         Kind::Installer => "📦",
         Kind::Screenshot => "🖼",
-        Kind::BuildArtifact => "🏗",
+        Kind::BuildArtifact => "🔨",
     }
 }
 

@@ -73,10 +73,12 @@ pub fn age(path: &Path, days: u64) {
 pub fn junction(link: &Path, target: &Path) -> bool {
     #[cfg(windows)]
     {
+        // mklink only understands backslashes.
+        let win = |p: &Path| p.to_string_lossy().replace('/', "\\");
         std::process::Command::new("cmd")
             .args(["/C", "mklink", "/J"])
-            .arg(link)
-            .arg(target)
+            .arg(win(link))
+            .arg(win(target))
             .output()
             .map(|o| o.status.success())
             .unwrap_or(false)
