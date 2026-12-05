@@ -368,3 +368,31 @@ fn scanning_does_not_change_last_opened() {
         assert_eq!(after, b, "scan changed last-access time of {}", p.display());
     }
 }
+
+/// Removing a build folder changes the project folder's own time; that must
+/// not make an old copy look like the one worked on most recently.
+#[test]
+fn removing_build_folders_is_not_project_activity() {
+    let tmp = tempfile::tempdir().unwrap();
+    let old = tmp.path().join("dev/todo-app");
+    let new = tmp.path().join("dev/todo-app-v2");
+    age(&write(&old.join("package.json"), b"{}"), 60);
+    write(&old.join("node_modules/x/index.js"), b"x");
+    age(&write(&new.join("package.json"), b"{}"), 5);
+    fs::remove_dir_all(old.join("node_modules")).unwrap();
+
+    let idle = |p: &Path| {
+        SystemTime::now()
+            .duration_since(projects::last_activity(p))
+            .unwrap()
+            .as_secs()
+            / DAY
+    };
+    assert_eq!(idle(&old), 60);
+    assert_eq!(idle(&new), 5);
+
+    let r = run_scan(&tmp.path().join("dev"));
+    let sprawl = find_sprawl(&r.projects);
+    assert_eq!(sprawl.len(), 1);
+    assert_eq!(sprawl[0].keep.name, "todo-app-v2", "keeps the newer copy");
+}

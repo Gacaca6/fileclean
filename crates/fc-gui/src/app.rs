@@ -1758,10 +1758,7 @@ impl FileCleanApp {
                         if let Some((w, h)) = item.c.dimensions {
                             row("Resolution", format!("{w} × {h}"));
                         }
-                        row(
-                            "Modified",
-                            human_ago(item.c.age_days(now)),
-                        );
+                        row("Modified", human_ago(item.c.age_days(now)));
                         row(
                             "Last opened",
                             match item.c.accessed {

@@ -115,10 +115,12 @@ const ARTIFACT_DIR_NAMES: &[&str] = &[
 
 /// Newest modification time among a project's top-level entries
 /// (excluding artifact folders) and `.git/index` (touched on every commit).
+///
+/// The project folder's own time is only a fallback: Windows updates it
+/// whenever an entry is added or removed, so deleting `node_modules` would
+/// otherwise make an old copy look like the one you just worked on.
 pub fn last_activity(dir: &Path) -> SystemTime {
-    let mut newest = std::fs::metadata(dir)
-        .and_then(|m| m.modified())
-        .unwrap_or(SystemTime::UNIX_EPOCH);
+    let mut newest = SystemTime::UNIX_EPOCH;
     if let Ok(rd) = std::fs::read_dir(dir) {
         for entry in rd.flatten() {
             let name = entry.file_name().to_string_lossy().to_lowercase();
@@ -132,6 +134,11 @@ pub fn last_activity(dir: &Path) -> SystemTime {
     }
     if let Ok(t) = std::fs::metadata(dir.join(".git").join("index")).and_then(|m| m.modified()) {
         newest = newest.max(t);
+    }
+    if newest == SystemTime::UNIX_EPOCH {
+        newest = std::fs::metadata(dir)
+            .and_then(|m| m.modified())
+            .unwrap_or(SystemTime::UNIX_EPOCH);
     }
     newest
 }

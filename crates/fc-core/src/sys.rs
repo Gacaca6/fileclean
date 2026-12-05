@@ -46,12 +46,7 @@ pub fn open_quiet(path: &Path) -> std::io::Result<File> {
             // SAFETY: the handle is open for the lifetime of `f`, and the
             // null pointers mean "leave this time unchanged".
             unsafe {
-                SetFileTime(
-                    f.as_raw_handle(),
-                    std::ptr::null(),
-                    &keep,
-                    std::ptr::null(),
-                );
+                SetFileTime(f.as_raw_handle(), std::ptr::null(), &keep, std::ptr::null());
             }
             return Ok(f);
         }
