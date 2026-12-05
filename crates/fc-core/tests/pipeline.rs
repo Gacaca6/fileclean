@@ -396,3 +396,42 @@ fn removing_build_folders_is_not_project_activity() {
     assert_eq!(sprawl.len(), 1);
     assert_eq!(sprawl[0].keep.name, "todo-app-v2", "keeps the newer copy");
 }
+
+/// Screenshots that live inside a code project (PWA manifest images, store
+/// listings) are part of it and must never be listed as clutter.
+#[test]
+fn screenshots_inside_projects_are_not_clutter() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path().join("Downloads");
+    write(&root.join("aubibook/package.json"), b"{}");
+    let manifest_shot = write(
+        &root.join("aubibook/public/screenshots/wide-1-discover.png"),
+        &png_bytes(1920, 1080),
+    );
+    age(&manifest_shot, 40);
+    let loose = write(
+        &root.join("Screenshot 2026-09-01 101010.png"),
+        &png_bytes(1920, 1080),
+    );
+    age(&loose, 40);
+    let r = run_scan(&root);
+    assert_eq!(
+        names(&r, Kind::Screenshot),
+        vec!["Screenshot 2026-09-01 101010.png"]
+    );
+}
+
+/// A stray marker file directly in a scanned folder must not hide the
+/// projects inside it.
+#[test]
+fn marker_in_scanned_folder_does_not_hide_projects() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path().join("Downloads");
+    write(&root.join("pubspec.yaml"), b"name: stray");
+    write(&root.join("shop/package.json"), b"{}");
+    write(&root.join("tool/Cargo.toml"), b"[package]");
+    let r = run_scan(&root);
+    let mut names: Vec<&str> = r.projects.iter().map(|p| p.name.as_str()).collect();
+    names.sort();
+    assert_eq!(names, vec!["shop", "tool"]);
+}

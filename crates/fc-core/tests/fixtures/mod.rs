@@ -43,10 +43,16 @@ pub fn exe_bytes(engine_marker: Option<&str>, product: Option<&str>, size: usize
         v.resize(v.len() + 64, 0);
     }
     if let Some(p) = product {
-        v.extend(utf16("ProductName"));
-        v.extend([0, 0, 0, 0]);
-        v.extend(utf16(p));
-        v.extend([0, 0]);
+        // A VS_VERSIONINFO `String` entry: wLength, wValueLength, wType=1,
+        // key, terminator + padding, value, terminator.
+        let mut body = utf16("ProductName");
+        body.extend([0, 0, 0, 0]);
+        body.extend(utf16(p));
+        body.extend([0, 0]);
+        v.extend(((6 + body.len()) as u16).to_le_bytes());
+        v.extend(((p.encode_utf16().count() + 1) as u16).to_le_bytes());
+        v.extend(1u16.to_le_bytes());
+        v.extend(body);
     }
     if v.len() < size {
         v.resize(size, 0xAB);

@@ -87,11 +87,31 @@ fn contains(hay: &[u8], needle: &[u8]) -> bool {
 }
 
 /// Read a string such as `ProductName` from a PE's VS_VERSIONINFO resource.
-/// The resource stores `key\0` in UTF-16LE, padding, then the value.
+///
+/// Each entry is a `String` structure: `wLength`, `wValueLength`, `wType`
+/// (u16 each), then `key\0` in UTF-16LE, padding, and the value. Installers
+/// often contain the same key elsewhere (Advanced Installer's property table
+/// has `ProductName` next to `ReallySuppress`), so only an occurrence whose
+/// header matches its own length is accepted.
 pub fn version_string(bytes: &[u8], key: &str) -> Option<String> {
     let mut needle = utf16le(key);
     needle.extend_from_slice(&[0, 0]);
-    let pos = memchr::memmem::find(bytes, &needle)?;
+    let u16_at = |i: usize| u16::from_le_bytes([bytes[i], bytes[i + 1]]) as usize;
+    let pos = memchr::memmem::find_iter(bytes, &needle).find(|&pos| {
+        if pos < 6 {
+            return false;
+        }
+        let (len, value_len, kind) = (u16_at(pos - 6), u16_at(pos - 4), u16_at(pos - 2));
+        if kind > 1 || value_len == 0 || value_len > 512 {
+            return false;
+        }
+        // wValueLength counts UTF-16 units (or, for some writers, bytes);
+        // allow a few bytes of alignment padding either way.
+        let fixed = 6 + needle.len();
+        [2 * value_len, value_len]
+            .iter()
+            .any(|v| len >= fixed + v && len <= fixed + v + 6)
+    })?;
     let mut i = pos + needle.len();
     let mut padding = 0;
     while i + 1 < bytes.len() && bytes[i] == 0 && bytes[i + 1] == 0 && padding < 4 {
@@ -363,16 +383,37 @@ mod tests {
 
     #[test]
     fn reads_version_strings() {
+        // An Advanced Installer-style property table: the key appears with
+        // no String header in front of it. This must be ignored.
         let mut blob = vec![0u8; 16];
         blob.extend(utf16le("ProductName"));
-        blob.extend([0, 0, 0, 0]); // terminator + padding
-        blob.extend(utf16le("Acme Studio"));
         blob.extend([0, 0]);
+        blob.extend(utf16le("ReallySuppress"));
+        blob.extend([0, 0]);
+        assert_eq!(version_string(&blob, "ProductName"), None);
+
+        // The real VS_VERSIONINFO entry later in the file.
+        blob.extend(version_entry("ProductName", "Acme Studio"));
         assert_eq!(
             version_string(&blob, "ProductName").as_deref(),
             Some("Acme Studio")
         );
         assert_eq!(version_string(&blob, "FileDescription"), None);
+    }
+
+    /// A `String` structure as the resource compiler writes it.
+    fn version_entry(key: &str, value: &str) -> Vec<u8> {
+        let mut body = utf16le(key);
+        body.extend([0, 0, 0, 0]); // terminator + padding
+        body.extend(utf16le(value));
+        body.extend([0, 0]);
+        let value_units = value.encode_utf16().count() + 1;
+        let mut v = Vec::new();
+        v.extend(((6 + body.len()) as u16).to_le_bytes());
+        v.extend((value_units as u16).to_le_bytes());
+        v.extend(1u16.to_le_bytes());
+        v.extend(body);
+        v
     }
 
     #[test]

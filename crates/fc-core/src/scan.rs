@@ -4,7 +4,7 @@
 use crate::classify::{classify_installer, classify_screenshot, FileEntry};
 use crate::installed::InstalledApps;
 use crate::model::{Candidate, Kind};
-use crate::projects::{self, Project, ProjectCollector};
+use crate::projects::{self, Project, ProjectCollector, ProjectLookup};
 use crate::safety::Guard;
 use serde::Serialize;
 use std::path::{Path, PathBuf};
@@ -92,6 +92,7 @@ pub fn scan(
     let want = |k: Kind| opts.kinds.contains(&k);
     let mut report = ScanReport::default();
     let mut collector = ProjectCollector::default();
+    let mut lookup = ProjectLookup::default();
     let issue = |report: &mut ScanReport, msg: String| {
         report.stats.errors += 1;
         if report.issues.len() < 200 {
@@ -209,6 +210,11 @@ pub fn scan(
                 } else {
                     None
                 }
+            });
+            // Pictures inside a code project (store screenshots, PWA
+            // manifest images, docs) belong to it; they are not clutter.
+            let found = found.filter(|c| {
+                c.kind != Kind::Screenshot || lookup.project_of(path, root).is_none()
             });
             if let Some(c) = found {
                 on_event(ScanEvent::Found(c.clone()));

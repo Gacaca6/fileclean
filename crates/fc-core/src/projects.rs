@@ -3,7 +3,7 @@
 
 use crate::model::Candidate;
 use serde::Serialize;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
@@ -39,6 +39,54 @@ pub fn marker_for_file(lower_name: &str) -> Option<&'static str> {
     })
 }
 
+/// Files and folders whose presence makes a folder a code project.
+const PROJECT_MARKERS: &[&str] = &[
+    "package.json",
+    "Cargo.toml",
+    "pyproject.toml",
+    "requirements.txt",
+    "setup.py",
+    "Pipfile",
+    "go.mod",
+    "pubspec.yaml",
+    "pom.xml",
+    "build.gradle",
+    "build.gradle.kts",
+    "composer.json",
+    "Gemfile",
+    "deno.json",
+    ".git",
+];
+
+/// Answers "is this file inside a code project?" by looking for marker
+/// files in its folders, caching each folder's answer.
+#[derive(Debug, Default)]
+pub struct ProjectLookup {
+    cache: HashMap<PathBuf, bool>,
+}
+
+impl ProjectLookup {
+    /// The nearest folder above `file` (below `root`, which never counts)
+    /// that is a project, if any.
+    pub fn project_of(&mut self, file: &Path, root: &Path) -> Option<PathBuf> {
+        let mut dir = file.parent();
+        while let Some(d) = dir {
+            if d == root || !d.starts_with(root) {
+                break;
+            }
+            let is = *self
+                .cache
+                .entry(d.to_path_buf())
+                .or_insert_with(|| PROJECT_MARKERS.iter().any(|m| d.join(m).exists()));
+            if is {
+                return Some(d.to_path_buf());
+            }
+            dir = d.parent();
+        }
+        None
+    }
+}
+
 /// Collects project roots while the scanner walks.
 #[derive(Debug, Default)]
 pub struct ProjectCollector {
@@ -61,7 +109,14 @@ impl ProjectCollector {
     /// Keep outermost projects only, skip scan roots and archived copies,
     /// and fill in activity and artifact size.
     pub fn finish(self, roots: &[PathBuf], artifacts: &[Candidate]) -> Vec<Project> {
-        let paths: Vec<PathBuf> = self.map.keys().cloned().collect();
+        // A marker file directly in a scanned folder (a stray pubspec.yaml
+        // in Downloads) must not turn every project below it into "nested".
+        let paths: Vec<PathBuf> = self
+            .map
+            .keys()
+            .filter(|p| !roots.contains(p))
+            .cloned()
+            .collect();
         let mut out = Vec::new();
         for (path, (stacks, has_git)) in self.map {
             let nested = paths
