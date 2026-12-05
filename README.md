@@ -43,7 +43,7 @@ These are enforced in code and covered by tests:
 - **Re-checks every file right before acting.** If its size or modified time changed since the scan, it is skipped (`skips_files_changed_since_the_scan`).
 - **Nothing is removed without confirmation.** The code that deletes only accepts a plan the user confirmed. Permanent deletion needs a press-and-hold.
 - **Recycle Bin or permanent: your choice.** Permanent deletion frees space immediately but is *not* secure erasure.
-- **Everything is journaled** to `%LOCALAPPDATA%\FileClean\data\journal\*.jsonl`. Archive moves can be undone.
+- **Everything is journaled** to `%LOCALAPPDATA%\FileClean\FileClean\data\journal\*.jsonl`. Archive moves can be undone.
 - **OneDrive placeholders are never opened**, so scanning doesn't trigger downloads.
 
 ## Download
