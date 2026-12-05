@@ -25,7 +25,14 @@ Every item shows **why** it was flagged. All thresholds are adjustable in Settin
 |---|---|
 | ![Installers](docs/screenshots/02-installers.png) | ![Screenshots](docs/screenshots/03-screenshots.png) |
 | **Projects** | **Confirm** |
-| ![Projects](docs/screenshots/05-projects.png) | ![Confirm](docs/screenshots/06-confirm-delete.png) |
+| ![Projects](docs/screenshots/05-projects.png) | ![Confirm](docs/screenshots/08-confirm-recycle.png) |
+
+### Design
+
+- **Logo.** A geometric F with a cut foot and one tile drifting off its top bar: a file being tidied away. It sits on an ember tile, and ember is used for the logo only.
+- **Colour.** Ink neutrals from `#0F1115` to `#E9EBEF`, plus three muted category hues: clay for installers, slate for screenshots, sage for build folders. The primary button is near-white on ink; there are no coloured fills behind active items.
+- **Type.** Sora for titles and figures, Inter for text, JetBrains Mono for paths and counts.
+- All tokens live in [`crates/fc-gui/src/theme.rs`](crates/fc-gui/src/theme.rs); icons and the logo are drawn in code in [`widgets.rs`](crates/fc-gui/src/widgets.rs).
 
 ## Safety
 
@@ -71,7 +78,7 @@ docs/DESIGN.md   research, architecture and roadmap
 
 - Scanning: `walkdir` with `follow_links(false)`, plus a component-aware path guard.
 - Installer detection reads only the first 8 MB of a file; screenshot detection reads only the image header.
-- The UI is immediate-mode (egui) and uses Segoe UI from Windows, so it adds no font bytes.
+- The UI is immediate-mode (egui). Its fonts (Sora, Inter, JetBrains Mono, all SIL OFL) are subset and embedded, about 380 KB, so it looks the same on every machine.
 
 ### Verified in CI on every push
 

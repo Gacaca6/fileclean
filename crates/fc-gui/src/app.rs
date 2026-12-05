@@ -1050,7 +1050,9 @@ impl FileCleanApp {
         let w = ui.available_width();
         let left_w = ((w - gap) * 1.35 / 2.35).floor();
         let right_w = w - gap - left_w;
-        let inner_h = 236.0;
+        // Both cards share one height that fits under the category cards at
+        // the default window size, as on the design board.
+        let card_h = 228.0;
         let mut goto = None;
         ui.horizontal_top(|ui| {
             ui.spacing_mut().item_spacing.x = gap;
@@ -1065,22 +1067,23 @@ impl FileCleanApp {
                     })
                     .show(ui, |ui| {
                         ui.set_width(left_w - 40.0);
-                        ui.set_min_height(inner_h + 10.0);
+                        ui.set_min_height(card_h - 26.0);
                         ui.horizontal(|ui| {
                             ui.label(RichText::new("Largest items").font(heading(16.0)).color(TEXT));
                             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                                 ui.label(
-                                    RichText::new(format!("Top 5 of {}", self.items.len()))
+                                    RichText::new(format!("Top 4 of {}", self.items.len()))
                                         .font(regular(12.0))
                                         .color(MUTED),
                                 );
                             });
                         });
-                        ui.add_space(8.0);
+                        ui.add_space(2.0);
+                        ui.spacing_mut().item_spacing.y = 0.0;
                         let now = SystemTime::now();
-                        for it in self.items.iter().take(5) {
+                        for it in self.items.iter().take(4) {
                             let (rect, resp) = ui.allocate_exact_size(
-                                vec2(ui.available_width(), 46.0),
+                                vec2(ui.available_width(), 43.0),
                                 Sense::click(),
                             );
                             let p = ui.painter();
@@ -1134,9 +1137,22 @@ impl FileCleanApp {
             ui.allocate_ui_with_layout(vec2(right_w, 300.0), Layout::top_down(Align::Min), |ui| {
                 card().show(ui, |ui| {
                     ui.set_width(right_w - 40.0);
-                    ui.set_min_height(inner_h);
-                    ui.label(RichText::new("Project copies").font(heading(16.0)).color(TEXT));
-                    ui.add_space(4.0);
+                    ui.set_min_height(card_h - 40.0);
+                    ui.spacing_mut().item_spacing.y = 6.0;
+                    ui.horizontal(|ui| {
+                        ui.label(RichText::new("Project copies").font(heading(16.0)).color(TEXT));
+                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                            let link = ui.add(
+                                egui::Label::new(
+                                    RichText::new("Open Projects").font(regular(12.0)).color(TEXT_2),
+                                )
+                                .sense(Sense::click()),
+                            );
+                            if link.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
+                                goto = Some(View::Projects);
+                            }
+                        });
+                    });
                     let older: usize = self.sprawl.iter().map(|g| g.older.len()).sum();
                     let build: u64 = self.projects.iter().map(|p| p.artifact_bytes).sum();
                     ui.label(
@@ -1155,10 +1171,9 @@ impl FileCleanApp {
                         .font(regular(13.0))
                         .color(MUTED),
                     );
-                    ui.add_space(10.0);
-                    for g in self.sprawl.iter().take(3) {
+                    for g in self.sprawl.iter().take(2) {
                         let (rect, _) =
-                            ui.allocate_exact_size(vec2(ui.available_width(), 36.0), Sense::hover());
+                            ui.allocate_exact_size(vec2(ui.available_width(), 32.0), Sense::hover());
                         let p = ui.painter();
                         p.rect_filled(rect, Rounding::same(R_CTRL), RAISED);
                         p.text(
@@ -1182,11 +1197,9 @@ impl FileCleanApp {
                             regular(12.0),
                             MUTED,
                         );
-                        ui.add_space(2.0);
                     }
-                    ui.add_space(8.0);
                     let label = if older > 0 {
-                        format!("Review {older} older copies")
+                        format!("Archive {older} older {}", if older == 1 { "copy" } else { "copies" })
                     } else {
                         "Open Projects".to_string()
                     };
@@ -1832,57 +1845,100 @@ impl FileCleanApp {
                 });
                 ui.add_space(16.0);
             }
-            card().show(ui, |ui| {
-                ui.set_width(ui.available_width());
-                egui::Grid::new("projects")
-                    .num_columns(5)
-                    .spacing([28.0, 14.0])
-                    .show(ui, |ui| {
-                        for h in ["PROJECT", "STACK", "LAST ACTIVE", "BUILD FILES", "GIT"] {
-                            ui.label(RichText::new(h).font(semibold(11.0)).color(MUTED));
-                        }
-                        ui.end_row();
-                        for p in &self.projects {
-                            let idle = now
-                                .duration_since(p.last_activity)
-                                .map(|d| d.as_secs_f64() / 86_400.0)
-                                .unwrap_or(0.0);
-                            ui.vertical(|ui| {
-                                ui.add(
-                                    egui::Label::new(RichText::new(&p.name).font(semibold(14.0)).color(TEXT))
-                                        .extend(),
-                                );
-                                ui.add(
-                                    egui::Label::new(
-                                        RichText::new(short_path(&p.path)).font(mono(11.0)).color(MUTED),
-                                    )
-                                    .extend(),
-                                );
-                            });
-                            ui.horizontal(|ui| {
-                                for s in &p.stacks {
-                                    pill(ui, s, TEXT_2, RAISED);
-                                }
-                            });
-                            ui.label(
-                                RichText::new(format!("{} ago", human_age(idle)))
-                                    .font(regular(13.0))
-                                    .color(if idle < 14.0 { TEXT } else { MUTED }),
+            card()
+                .inner_margin(Margin {
+                    left: 20.0,
+                    right: 20.0,
+                    top: 14.0,
+                    bottom: 6.0,
+                })
+                .show(ui, |ui| {
+                    ui.set_width(ui.available_width());
+                    ui.spacing_mut().item_spacing.y = 0.0;
+                    let w = ui.available_width();
+                    // Column starts as fractions of the card width; the last
+                    // two columns are right-aligned to their end.
+                    let col = [0.0, 0.42 * w, 0.58 * w, 0.86 * w, w - 4.0];
+                    let (head, _) = ui.allocate_exact_size(vec2(w, 30.0), Sense::hover());
+                    let p = ui.painter();
+                    let y = head.center().y;
+                    for (x, h, align) in [
+                        (col[0], "PROJECT", Align2::LEFT_CENTER),
+                        (col[1], "STACK", Align2::LEFT_CENTER),
+                        (col[2], "LAST ACTIVE", Align2::LEFT_CENTER),
+                        (col[3], "BUILD FILES", Align2::RIGHT_CENTER),
+                        (col[4], "GIT", Align2::RIGHT_CENTER),
+                    ] {
+                        p.text(
+                            egui::pos2(head.left() + x, y),
+                            align,
+                            h,
+                            semibold(11.0),
+                            MUTED,
+                        );
+                    }
+                    for pr in &self.projects {
+                        let idle = now
+                            .duration_since(pr.last_activity)
+                            .map(|d| d.as_secs_f64() / 86_400.0)
+                            .unwrap_or(0.0);
+                        let (rect, resp) = ui.allocate_exact_size(vec2(w, 56.0), Sense::hover());
+                        let p = ui.painter();
+                        p.hline(rect.x_range(), rect.top(), Stroke::new(1.0_f32, BORDER));
+                        let x0 = rect.left();
+                        let cy = rect.center().y;
+                        let name_w = col[1] - 24.0;
+                        p.text(
+                            egui::pos2(x0, cy - 8.0),
+                            Align2::LEFT_CENTER,
+                            ellipsize(ui, &pr.name, semibold(14.0), name_w),
+                            semibold(14.0),
+                            if resp.hovered() { Color32::WHITE } else { TEXT },
+                        );
+                        p.text(
+                            egui::pos2(x0, cy + 10.0),
+                            Align2::LEFT_CENTER,
+                            ellipsize(ui, &short_path(&pr.path), mono(11.0), name_w),
+                            mono(11.0),
+                            MUTED,
+                        );
+                        let mut sx = x0 + col[1];
+                        for st in &pr.stacks {
+                            let pw = paint_pill(
+                                p,
+                                egui::pos2(sx, cy),
+                                Align2::LEFT_CENTER,
+                                st,
+                                TEXT_2,
+                                RAISED,
                             );
-                            ui.label(
-                                RichText::new(human_bytes(p.artifact_bytes))
-                                    .font(heading(13.5))
-                                    .color(if p.artifact_bytes > 500 * 1024 * 1024 { WARN } else { TEXT }),
-                            );
-                            if p.has_git {
-                                icon(ui, 16.0, Icon::Check, TEXT_2);
-                            } else {
-                                ui.label(RichText::new("–").color(FAINT));
-                            }
-                            ui.end_row();
+                            sx += pw + 6.0;
                         }
-                    });
-            });
+                        p.text(
+                            egui::pos2(x0 + col[2], cy),
+                            Align2::LEFT_CENTER,
+                            format!("{} ago", human_age(idle)),
+                            regular(13.0),
+                            if idle < 14.0 { TEXT } else { MUTED },
+                        );
+                        p.text(
+                            egui::pos2(x0 + col[3], cy),
+                            Align2::RIGHT_CENTER,
+                            human_bytes(pr.artifact_bytes),
+                            heading(13.5),
+                            if pr.artifact_bytes == 0 { FAINT } else { TEXT },
+                        );
+                        let git = Rect::from_center_size(
+                            egui::pos2(x0 + col[4] - 8.0, cy),
+                            vec2(16.0, 16.0),
+                        );
+                        if pr.has_git {
+                            paint_icon(p, git, Icon::Check, TEXT_2);
+                        } else {
+                            p.text(git.center(), Align2::CENTER_CENTER, "–", regular(13.0), FAINT);
+                        }
+                    }
+                });
         });
         if let Some(g) = archive_group {
             self.modal = Some(Modal::ConfirmArchive(g));
@@ -2045,7 +2101,8 @@ impl FileCleanApp {
                         }
                     }
                     ui.add_space(8.0);
-                    ui.checkbox(
+                    check_row(
+                        ui,
                         &mut self.settings.scan_build_artifacts,
                         "Look for build folders (node_modules, target, .venv …)",
                     );
@@ -2094,11 +2151,17 @@ impl FileCleanApp {
                             );
                             ui.label(RichText::new("Screenshot confidence").color(TEXT_2));
                             changed_policy |= ui
-                                .add(egui::Slider::new(
-                                    &mut p.screenshot_min_confidence,
-                                    0.3..=1.0,
-                                ))
-                                .changed();
+                                .scope(|ui| {
+                                    // Smaller knob than egui's default.
+                                    ui.spacing_mut().interact_size.y = 18.0;
+                                    ui.spacing_mut().slider_width = 160.0;
+                                    ui.add(egui::Slider::new(
+                                        &mut p.screenshot_min_confidence,
+                                        0.3..=1.0,
+                                    ))
+                                    .changed()
+                                })
+                                .inner;
                             ui.end_row();
                         });
                     ui.add_space(10.0);

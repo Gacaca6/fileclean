@@ -487,6 +487,28 @@ pub fn paint_check(ui: &Ui, rect: Rect, checked: bool, hovered: bool) {
     }
 }
 
+/// A checkbox in the design's style: an 18px box, then the label.
+pub fn check_row(ui: &mut Ui, value: &mut bool, text: &str) -> Response {
+    let font = regular(13.5);
+    let galley = ui
+        .painter()
+        .layout_no_wrap(text.to_string(), font, Color32::PLACEHOLDER);
+    let size = vec2(18.0 + 10.0 + galley.size().x, 24.0_f32.max(galley.size().y));
+    let (rect, mut resp) = ui.allocate_exact_size(size, Sense::click());
+    if resp.clicked() {
+        *value = !*value;
+        resp.mark_changed();
+    }
+    let boxr = Rect::from_min_size(
+        rect.left_center() - vec2(0.0, 9.0),
+        vec2(18.0, 18.0),
+    );
+    paint_check(ui, boxr, *value, resp.hovered());
+    let text_pos = egui::pos2(boxr.right() + 10.0, rect.center().y - galley.size().y / 2.0);
+    ui.painter().galley(text_pos, galley, if resp.hovered() { TEXT } else { TEXT_2 });
+    resp.on_hover_cursor(egui::CursorIcon::PointingHand)
+}
+
 /// Thin rounded progress bar. `t` in 0..1, or `None` for an indeterminate sweep.
 pub fn progress_bar(ui: &mut Ui, width: f32, t: Option<f32>) {
     let (rect, _) = ui.allocate_exact_size(vec2(width, 6.0), Sense::hover());
