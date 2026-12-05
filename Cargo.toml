@@ -1,0 +1,28 @@
+[workspace]
+resolver = "2"
+members = ["crates/fc-core", "crates/fc-cli", "crates/fc-gui"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/Gacaca6/fileclean"
+rust-version = "1.80"
+
+[workspace.dependencies]
+fc-core = { path = "crates/fc-core" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+anyhow = "1"
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true
+opt-level = 3
+
+# Dependencies (image decoding, wgpu) are slow in debug; tests run faster this way.
+[profile.dev.package."*"]
+opt-level = 2

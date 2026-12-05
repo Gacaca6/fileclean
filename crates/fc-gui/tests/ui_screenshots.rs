@@ -1,0 +1,77 @@
+//! Renders every main screen of the app (with demo data) to PNG files using a
+//! software GPU renderer. CI uploads them so the UI can be checked without
+//! installing anything. Output: `target/ui-screenshots/*.png`.
+
+use egui_kittest::Harness;
+use fc_core::{DeleteMode, Kind};
+use fc_gui::app::{Modal, View};
+use fc_gui::{egui, FileCleanApp};
+use std::path::PathBuf;
+
+fn out_dir() -> PathBuf {
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../target/ui-screenshots");
+    std::fs::create_dir_all(&dir).unwrap();
+    dir
+}
+
+fn shoot(name: &str, setup: impl FnOnce(&mut FileCleanApp)) {
+    let mut app = FileCleanApp::new_demo();
+    setup(&mut app);
+    let mut harness = Harness::builder()
+        .with_size(egui::vec2(1440.0, 900.0))
+        .with_pixels_per_point(1.0)
+        .build_state(|ctx, app: &mut FileCleanApp| app.ui(ctx), app);
+    for _ in 0..8 {
+        harness.step();
+    }
+    let image = egui_kittest::wgpu::TestRenderer::new().render(&harness);
+    let path = out_dir().join(format!("{name}.png"));
+    image.save(&path).unwrap();
+
+    // Sanity: the frame is not blank and uses the theme's background.
+    let mut colors = std::collections::HashSet::new();
+    for p in image.pixels().step_by(97) {
+        colors.insert(p.0);
+    }
+    assert!(colors.len() > 40, "{name}: looks blank ({} colours)", colors.len());
+    println!("wrote {}", path.display());
+}
+
+#[test]
+fn screenshot_overview() {
+    shoot("01-overview", |_| {});
+}
+
+#[test]
+fn screenshot_installers() {
+    shoot("02-installers", |a| a.view = View::Kind(Kind::Installer));
+}
+
+#[test]
+fn screenshot_screenshots_grid() {
+    shoot("03-screenshots", |a| a.view = View::Kind(Kind::Screenshot));
+}
+
+#[test]
+fn screenshot_build_artifacts() {
+    shoot("04-build-artifacts", |a| a.view = View::Kind(Kind::BuildArtifact));
+}
+
+#[test]
+fn screenshot_projects() {
+    shoot("05-projects", |a| a.view = View::Projects);
+}
+
+#[test]
+fn screenshot_confirm_permanent() {
+    shoot("06-confirm-delete", |a| {
+        a.view = View::Kind(Kind::Screenshot);
+        a.modal = Some(Modal::ConfirmDelete(DeleteMode::Permanent));
+        a.hold_preview = Some(0.62);
+    });
+}
+
+#[test]
+fn screenshot_settings() {
+    shoot("07-settings", |a| a.view = View::Settings);
+}

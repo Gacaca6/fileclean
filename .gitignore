@@ -1,0 +1,5 @@
+/target
+**/*.rs.bk
+fmt.patch
+**/tests/snapshots/**/*.new.png
+**/tests/snapshots/**/*.diff.png

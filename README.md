@@ -1,0 +1,96 @@
+# FileClean
+
+**A fast, safe Windows cleaner for developers.** FileClean finds the setup files you already installed, the screenshots you pasted into AI chats months ago, and the `node_modules` / `target` / `.venv` folders of projects you stopped touching. It shows you everything before anything is removed.
+
+Written in Rust. One small native `.exe`, no runtime, no telemetry.
+
+[![CI](https://github.com/Gacaca6/fileclean/actions/workflows/ci.yml/badge.svg)](https://github.com/Gacaca6/fileclean/actions/workflows/ci.yml)
+
+> Screenshots below are rendered by CI from the real app, using demo data.
+
+![Overview](docs/screenshots/01-overview.png)
+
+## What it finds
+
+| | How it decides | Default rule |
+|---|---|---|
+| 📦 **Installers** | `.exe`/`.msi`/`.msix` in your folders. Reads the installer engine (Inno Setup, NSIS, WiX, Squirrel …) and product name from the file, then checks the Windows list of installed programs. | Pre-selected if the app **is already installed** and the file is 3+ days old. Not-installed setup files are only suggested after 60 days, and never pre-selected. |
+| 🖼 **Screenshots** | Folder (`Screenshots`, ShareX, Greenshot…), name (`Screenshot …`, `image (3).png` from AI chats), exact screen resolution, and no camera EXIF data (so photos are left alone). | Pre-selected when confident and older than 14 days. |
+| 🏗 **Build artifacts** | `node_modules`, `target`, `.venv`, `.next`, … only when the matching project file (`package.json`, `Cargo.toml`, `pyvenv.cfg`) is next to it. | Pre-selected when the project has been idle for 30+ days. |
+| 🗂 **Project copies** | Folders like `todo-app`, `todo-app-v2`, `todo-app-final (1)`. | Suggests archiving the older copies into `_archive` (a move you can undo). |
+
+Every item shows **why** it was flagged. All thresholds are adjustable in Settings.
+
+| Installers | Screenshots |
+|---|---|
+| ![Installers](docs/screenshots/02-installers.png) | ![Screenshots](docs/screenshots/03-screenshots.png) |
+| **Projects** | **Confirm** |
+| ![Projects](docs/screenshots/05-projects.png) | ![Confirm](docs/screenshots/06-confirm-delete.png) |
+
+## Safety
+
+These are enforced in code and covered by tests:
+
+- **Never follows links or junctions.** A junction pointing outside your folders is skipped, not entered (`never_follows_junctions_out_of_the_root`).
+- **Only acts inside the folders you chose**, never on the folder itself, a drive root, your home folder, `C:\Windows`, Program Files, ProgramData or anything inside `.git` (`refuses_targets_outside_the_roots_and_links`).
+- **Re-checks every file right before acting.** If its size or modified time changed since the scan, it is skipped (`skips_files_changed_since_the_scan`).
+- **Nothing is removed without confirmation.** The code that deletes only accepts a plan the user confirmed. Permanent deletion needs a press-and-hold.
+- **Recycle Bin or permanent: your choice.** Permanent deletion frees space immediately but is *not* secure erasure.
+- **Everything is journaled** to `%LOCALAPPDATA%\FileClean\data\journal\*.jsonl`. Archive moves can be undone.
+- **OneDrive placeholders are never opened**, so scanning doesn't trigger downloads.
+
+## Download
+
+Grab `fileclean-gui.exe` (desktop app) and `fileclean.exe` (command line) from the [latest release](https://github.com/Gacaca6/fileclean/releases), or from the `fileclean-windows-x64` artifact of any [CI run](https://github.com/Gacaca6/fileclean/actions/workflows/ci.yml).
+
+Run `fileclean-gui.exe --demo` to explore with sample data first; demo mode never touches your disk.
+
+## Command line
+
+```powershell
+fileclean scan                       # what would be suggested (Downloads, Desktop, Screenshots)
+fileclean scan --root D:\dev --json  # machine-readable
+fileclean clean                      # dry run: prints the plan, changes nothing
+fileclean clean --execute            # asks you to type "yes", then moves to the Recycle Bin
+fileclean clean --execute --permanent
+fileclean projects --root D:\dev     # project inventory + duplicate copies
+fileclean arrange --root D:\dev --execute   # archive older copies
+fileclean undo                       # put the last archive moves back
+fileclean doctor                     # what FileClean knows about this machine
+```
+
+## How it's built
+
+```
+crates/
+  fc-core   scanning, classifiers, policy, safety guard, actions, journal (no UI)
+  fc-cli    `fileclean` command line
+  fc-gui    `fileclean-gui` desktop app (egui)
+docs/DESIGN.md   research, architecture and roadmap
+```
+
+- Scanning: `walkdir` with `follow_links(false)`, plus a component-aware path guard.
+- Installer detection reads only the first 8 MB of a file; screenshot detection reads only the image header.
+- The UI is immediate-mode (egui) and uses Segoe UI from Windows, so it adds no font bytes.
+
+### Verified in CI on every push
+
+Everything runs on a clean `windows-latest` machine:
+
+1. Unit, property (`proptest`) and integration tests against real fixture folders, including real NTFS junctions and read-only files.
+2. An end-to-end test of the release CLI (scan → dry run changes nothing → execute deletes).
+3. Every screen of the GUI rendered to PNG with a software GPU (WARP) and uploaded as the `ui-screenshots` artifact.
+4. `clippy -D warnings` and `rustfmt`.
+5. A 100,000-file scan benchmark (throughput is printed in the log).
+6. Release binaries, uploaded as an artifact.
+
+Build it yourself:
+
+```powershell
+cargo test --workspace
+cargo run --release -p fc-gui -- --demo
+```
+
+## Licence
+
+MIT

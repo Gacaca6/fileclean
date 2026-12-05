@@ -1,0 +1,86 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: 1
+
+jobs:
+  windows:
+    name: Build, test & render UI (Windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Test (core, CLI, GUI + UI screenshots)
+        run: cargo test --workspace --no-fail-fast -- --nocapture
+
+      - name: Upload UI screenshots
+        if: success() || failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-screenshots
+          path: target/ui-screenshots/*.png
+          if-no-files-found: warn
+
+      - name: Clippy
+        if: success() || failure()
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Formatting
+        if: success() || failure()
+        shell: bash
+        run: |
+          if ! cargo fmt --all -- --check > /dev/null; then
+            cargo fmt --all
+            git diff > fmt.patch
+            echo "::error::Code is not formatted. Download the fmt-patch artifact and apply it."
+            exit 1
+          fi
+
+      - name: Upload formatting patch
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fmt-patch
+          path: fmt.patch
+          if-no-files-found: ignore
+
+      - name: Build release binaries
+        if: success() || failure()
+        run: cargo build --release --workspace
+
+      - name: Benchmark scan speed (100k files)
+        if: success() || failure()
+        run: cargo run --release -p fc-core --example bench_scan -- 100000
+
+      - name: Smoke-test release CLI
+        if: success() || failure()
+        shell: pwsh
+        run: |
+          ./target/release/fileclean.exe --version
+          ./target/release/fileclean.exe doctor
+          $size = (Get-Item ./target/release/fileclean.exe).Length / 1MB
+          $gui = (Get-Item ./target/release/fileclean-gui.exe).Length / 1MB
+          "CLI binary: {0:N1} MB, GUI binary: {1:N1} MB" -f $size, $gui
+
+      - name: Upload binaries
+        if: success() || failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fileclean-windows-x64
+          path: |
+            target/release/fileclean.exe
+            target/release/fileclean-gui.exe
+          if-no-files-found: warn

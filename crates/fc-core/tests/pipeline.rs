@@ -1,0 +1,272 @@
+mod fixtures;
+
+use fc_core::journal::undo_moves;
+use fc_core::*;
+use fixtures::*;
+use std::fs;
+use std::path::PathBuf;
+use std::sync::atomic::AtomicBool;
+use std::time::SystemTime;
+
+fn apps() -> InstalledApps {
+    InstalledApps::from_list(vec![
+        ("Acme Studio".into(), Some("4.2".into())),
+        ("Node.js".into(), Some("20.10.0".into())),
+    ])
+}
+
+fn run_scan(root: &PathBuf) -> ScanReport {
+    let cancel = AtomicBool::new(false);
+    scan(&ScanOptions::new(vec![root.clone()]), &apps(), &cancel, |_| {})
+}
+
+fn names(r: &ScanReport, kind: Kind) -> Vec<String> {
+    let mut v: Vec<String> = r
+        .candidates
+        .iter()
+        .filter(|c| c.kind == kind)
+        .map(|c| c.file_name())
+        .collect();
+    v.sort();
+    v
+}
+
+#[test]
+fn finds_screenshots_but_not_photos() {
+    let t = standard_tree();
+    let r = run_scan(&t.root);
+    assert_eq!(
+        names(&r, Kind::Screenshot),
+        vec![
+            "Screenshot 2026-01-04 101010.png",
+            "Screenshot 2026-11-30 090000.png",
+            "image (3).png"
+        ]
+    );
+    let s = r
+        .candidates
+        .iter()
+        .find(|c| c.file_name().starts_with("Screenshot 2026-01"))
+        .unwrap();
+    assert_eq!(s.dimensions, Some((1920, 1080)));
+    assert!(s.confidence > 0.9);
+}
+
+#[test]
+fn finds_installers_and_checks_installed_apps() {
+    let t = standard_tree();
+    let r = run_scan(&t.root);
+    assert_eq!(
+        names(&r, Kind::Installer),
+        vec!["AcmeStudioSetup-x64.exe", "OtherToolInstaller.exe", "node-v20.10.0-x64.msi"]
+    );
+    let get = |n: &str| r.candidates.iter().find(|c| c.file_name() == n).unwrap();
+
+    let acme = get("AcmeStudioSetup-x64.exe");
+    assert_eq!(acme.install_status, Some(InstallStatus::InstalledAlready));
+    assert_eq!(acme.title.as_deref(), Some("Acme Studio"));
+    assert!(acme.reasons.iter().any(|r| r.contains("NSIS")));
+
+    assert_eq!(get("OtherToolInstaller.exe").install_status, Some(InstallStatus::NotInstalled));
+    assert_eq!(get("node-v20.10.0-x64.msi").install_status, Some(InstallStatus::InstalledAlready));
+}
+
+#[test]
+fn finds_build_artifacts_and_projects() {
+    let t = standard_tree();
+    let r = run_scan(&t.root);
+    assert_eq!(names(&r, Kind::BuildArtifact), vec!["node_modules", "target"]);
+    let nm = r.candidates.iter().find(|c| c.file_name() == "node_modules").unwrap();
+    assert_eq!(nm.size, 4096);
+    assert!(nm.is_dir);
+
+    let mut projects: Vec<&str> = r.projects.iter().map(|p| p.name.as_str()).collect();
+    projects.sort();
+    assert_eq!(projects, vec!["rusty", "todo-app", "todo-app-v2"]);
+    let todo = r.projects.iter().find(|p| p.name == "todo-app").unwrap();
+    assert!(todo.has_git);
+    assert_eq!(todo.artifact_bytes, 4096);
+
+    let sprawl = find_sprawl(&r.projects);
+    assert_eq!(sprawl.len(), 1);
+    assert_eq!(sprawl[0].base, "todo-app");
+    assert_eq!(sprawl[0].older.len(), 1);
+}
+
+#[test]
+fn never_follows_junctions_out_of_the_root() {
+    let t = standard_tree();
+    let r = run_scan(&t.root);
+    for c in &r.candidates {
+        assert!(
+            !c.path.to_string_lossy().contains("link-to-outside"),
+            "followed a junction: {}",
+            c.path.display()
+        );
+        assert!(!c.path.starts_with(&t.outside));
+    }
+    if cfg!(windows) {
+        assert!(r.stats.links_skipped >= 1, "junction was not seen as a link");
+    }
+}
+
+#[test]
+fn policy_recommends_only_what_it_should() {
+    let t = standard_tree();
+    let r = run_scan(&t.root);
+    let p = Policy::default();
+    let now = SystemTime::now();
+    let d = |n: &str| {
+        let c = r.candidates.iter().find(|c| c.file_name() == n).unwrap();
+        decide(c, &p, now, false)
+    };
+    assert!(d("Screenshot 2026-01-04 101010.png").is_recommended());
+    assert!(!d("Screenshot 2026-11-30 090000.png").is_visible(), "2-day-old screenshot hidden");
+    assert!(matches!(d("image (3).png"), Decision::Review(_)));
+    assert!(d("AcmeStudioSetup-x64.exe").is_recommended());
+    assert!(matches!(d("OtherToolInstaller.exe"), Decision::Review(_)));
+    assert!(matches!(d("node_modules"), Decision::Review(_)), "project just touched");
+}
+
+fn confirm(plan: ExecutionPlan) -> ConfirmedPlan {
+    plan.confirm(UserConfirmation::from_user_input())
+}
+
+fn journal(t: &Tree) -> Journal {
+    Journal::create_in(&t.root.parent().unwrap().join("journal")).unwrap()
+}
+
+#[test]
+fn permanent_delete_removes_files_and_journals_them() {
+    let t = standard_tree();
+    let r = run_scan(&t.root);
+    let shot = r.candidates.iter().find(|c| c.kind == Kind::Screenshot).unwrap().clone();
+    let nm = r.candidates.iter().find(|c| c.file_name() == "node_modules").unwrap().clone();
+    // A read-only file inside the folder must not block deletion.
+    let ro = t.root.join("dev/todo-app/node_modules/left-pad/index.js");
+    let mut perms = fs::metadata(&ro).unwrap().permissions();
+    perms.set_readonly(true);
+    fs::set_permissions(&ro, perms).unwrap();
+
+    let mut plan = ExecutionPlan::new(vec![t.root.clone()]);
+    plan.push(PlannedAction::delete(&shot, DeleteMode::Permanent));
+    plan.push(PlannedAction::delete(&nm, DeleteMode::Permanent));
+    let mut j = journal(&t);
+    let out = execute(confirm(plan), &mut j, |_, _, _| {});
+
+    assert_eq!(out.failed, vec![]);
+    assert_eq!(out.done.len(), 2);
+    assert!(!shot.path.exists());
+    assert!(!nm.path.exists());
+    assert!(t.root.join("dev/todo-app/package.json").exists(), "project itself untouched");
+    let lines = Journal::read(j.path()).unwrap();
+    assert_eq!(lines.len(), 2);
+    assert!(lines.iter().all(|e| e.ok && e.op == "delete"));
+}
+
+#[test]
+fn skips_files_changed_since_the_scan() {
+    let t = standard_tree();
+    let r = run_scan(&t.root);
+    let shot = r
+        .candidates
+        .iter()
+        .find(|c| c.file_name().starts_with("Screenshot 2026-01"))
+        .unwrap()
+        .clone();
+    fs::write(&shot.path, png_bytes(1920, 1080).repeat(2)).unwrap();
+
+    let mut plan = ExecutionPlan::new(vec![t.root.clone()]);
+    plan.push(PlannedAction::delete(&shot, DeleteMode::Permanent));
+    let out = execute(confirm(plan), &mut journal(&t), |_, _, _| {});
+    assert_eq!(out.done.len(), 0);
+    assert_eq!(out.skipped.len(), 1);
+    assert!(shot.path.exists());
+}
+
+#[test]
+fn refuses_targets_outside_the_roots_and_links() {
+    let t = standard_tree();
+    let secret = t.outside.join("Screenshot secret.png");
+    let md = fs::metadata(&secret).unwrap();
+    let mut plan = ExecutionPlan::new(vec![t.root.clone()]);
+    plan.push(PlannedAction {
+        path: secret.clone(),
+        is_dir: false,
+        expected_size: md.len(),
+        expected_modified: md.modified().ok(),
+        action: ActionKind::Delete(DeleteMode::Permanent),
+    });
+    let link = t.root.join("Desktop/link-to-outside");
+    if fs::symlink_metadata(&link).is_ok() {
+        plan.push(PlannedAction {
+            path: link.clone(),
+            is_dir: true,
+            expected_size: 0,
+            expected_modified: None,
+            action: ActionKind::Delete(DeleteMode::Permanent),
+        });
+    }
+    plan.push(PlannedAction {
+        path: t.root.clone(),
+        is_dir: true,
+        expected_size: 0,
+        expected_modified: None,
+        action: ActionKind::Delete(DeleteMode::Permanent),
+    });
+    let out = execute(confirm(plan), &mut journal(&t), |_, _, _| {});
+    assert!(out.done.is_empty(), "nothing may be deleted: {:?}", out.done);
+    assert!(secret.exists());
+    assert!(t.root.exists());
+}
+
+#[test]
+fn archive_moves_can_be_undone() {
+    let t = standard_tree();
+    let r = run_scan(&t.root);
+    let group = &find_sprawl(&r.projects)[0];
+    let old = &group.older[0];
+    let archive = old.path.parent().unwrap().join(projects::ARCHIVE_DIR);
+
+    let mut plan = ExecutionPlan::new(vec![t.root.clone()]);
+    plan.push(PlannedAction::move_into(old.path.clone(), true, 0, archive.clone()));
+    let mut j = journal(&t);
+    let out = execute(confirm(plan), &mut j, |_, _, _| {});
+    assert_eq!(out.done.len(), 1, "{:?}", out);
+    assert!(!old.path.exists());
+    assert!(archive.join(&old.name).join("package.json").exists());
+
+    // Archived copies are no longer reported as sprawl.
+    assert!(find_sprawl(&run_scan(&t.root).projects).is_empty());
+
+    let entries = Journal::read(j.path()).unwrap();
+    let (restored, errors) = undo_moves(&entries, &mut j);
+    assert_eq!((restored, errors.len()), (1, 0));
+    assert!(old.path.join("package.json").exists());
+}
+
+#[test]
+fn recycle_bin_mode_removes_the_file() {
+    let t = standard_tree();
+    let r = run_scan(&t.root);
+    let inst = r
+        .candidates
+        .iter()
+        .find(|c| c.file_name() == "OtherToolInstaller.exe")
+        .unwrap()
+        .clone();
+    let mut plan = ExecutionPlan::new(vec![t.root.clone()]);
+    plan.push(PlannedAction::delete(&inst, DeleteMode::RecycleBin));
+    let out = execute(confirm(plan), &mut journal(&t), |_, _, _| {});
+    assert_eq!(out.failed, vec![]);
+    assert!(!inst.path.exists());
+}
+
+#[test]
+fn cancelling_stops_the_scan() {
+    let t = standard_tree();
+    let cancel = AtomicBool::new(true);
+    let r = scan(&ScanOptions::new(vec![t.root.clone()]), &apps(), &cancel, |_| {});
+    assert!(r.stats.cancelled);
+    assert!(r.candidates.is_empty());
+}

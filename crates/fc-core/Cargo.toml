@@ -1,0 +1,26 @@
+[package]
+name = "fc-core"
+description = "FileClean core: scanning, classification, policy and safe actions"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+walkdir = "2"
+memchr = "2"
+imagesize = "0.13"
+toml = "0.8"
+trash = "5"
+directories = "5"
+
+[target.'cfg(windows)'.dependencies]
+winreg = "0.52"
+
+[dev-dependencies]
+tempfile = "3"
+proptest = "1"
