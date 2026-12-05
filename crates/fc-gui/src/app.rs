@@ -1066,157 +1066,193 @@ impl FileCleanApp {
         ui.horizontal_top(|ui| {
             ui.spacing_mut().item_spacing.x = gap;
             // Largest items
-            ui.allocate_ui_with_layout(vec2(left_w, card_h + 8.0), Layout::top_down(Align::Min), |ui| {
-                card()
-                    .inner_margin(Margin {
-                        left: 20.0,
-                        right: 20.0,
-                        top: 18.0,
-                        bottom: 8.0,
-                    })
-                    .show(ui, |ui| {
-                        ui.set_width(left_w - 40.0);
-                        ui.set_min_height(card_h - 26.0);
-                        ui.horizontal(|ui| {
-                            ui.label(RichText::new("Largest items").font(heading(16.0)).color(TEXT));
-                            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            ui.allocate_ui_with_layout(
+                vec2(left_w, card_h + 8.0),
+                Layout::top_down(Align::Min),
+                |ui| {
+                    card()
+                        .inner_margin(Margin {
+                            left: 20.0,
+                            right: 20.0,
+                            top: 18.0,
+                            bottom: 8.0,
+                        })
+                        .show(ui, |ui| {
+                            ui.set_width(left_w - 40.0);
+                            ui.set_min_height(card_h - 26.0);
+                            ui.horizontal(|ui| {
                                 ui.label(
-                                    RichText::new(format!("Top {} of {}", rows.min(self.items.len()), self.items.len()))
+                                    RichText::new("Largest items")
+                                        .font(heading(16.0))
+                                        .color(TEXT),
+                                );
+                                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                                    ui.label(
+                                        RichText::new(format!(
+                                            "Top {} of {}",
+                                            rows.min(self.items.len()),
+                                            self.items.len()
+                                        ))
                                         .font(regular(12.0))
                                         .color(MUTED),
+                                    );
+                                });
+                            });
+                            ui.add_space(2.0);
+                            ui.spacing_mut().item_spacing.y = 0.0;
+                            let now = SystemTime::now();
+                            for it in self.items.iter().take(rows) {
+                                let (rect, resp) = ui.allocate_exact_size(
+                                    vec2(ui.available_width(), 43.0),
+                                    Sense::click(),
                                 );
+                                let p = ui.painter();
+                                p.hline(rect.x_range(), rect.top(), Stroke::new(1.0_f32, BORDER));
+                                p.rect_filled(
+                                    Rect::from_center_size(
+                                        rect.left_center() + vec2(8.0, 0.0),
+                                        vec2(8.0, 8.0),
+                                    ),
+                                    Rounding::same(2.0),
+                                    kind_color(it.c.kind),
+                                );
+                                let text_w = rect.width() - 24.0 - 190.0;
+                                let name =
+                                    ellipsize(ui, &it.c.display_title(), semibold(13.0), text_w);
+                                p.text(
+                                    rect.left_center() + vec2(24.0, -8.0),
+                                    Align2::LEFT_CENTER,
+                                    name,
+                                    semibold(13.0),
+                                    if resp.hovered() { Color32::WHITE } else { TEXT },
+                                );
+                                let path =
+                                    ellipsize(ui, &short_path(&it.c.path), mono(11.0), text_w);
+                                p.text(
+                                    rect.left_center() + vec2(24.0, 10.0),
+                                    Align2::LEFT_CENTER,
+                                    path,
+                                    mono(11.0),
+                                    MUTED,
+                                );
+                                p.text(
+                                    rect.right_center() - vec2(4.0, 0.0),
+                                    Align2::RIGHT_CENTER,
+                                    human_bytes(it.c.size),
+                                    heading(13.5),
+                                    TEXT,
+                                );
+                                p.text(
+                                    rect.right_center() - vec2(88.0, 0.0),
+                                    Align2::RIGHT_CENTER,
+                                    format!("{} old", human_age(it.c.age_days(now))),
+                                    regular(12.0),
+                                    MUTED,
+                                );
+                                if resp
+                                    .on_hover_cursor(egui::CursorIcon::PointingHand)
+                                    .clicked()
+                                {
+                                    goto = Some(View::Kind(it.c.kind));
+                                }
+                            }
+                        });
+                },
+            );
+            // Project copies
+            ui.allocate_ui_with_layout(
+                vec2(right_w, card_h + 8.0),
+                Layout::top_down(Align::Min),
+                |ui| {
+                    card().show(ui, |ui| {
+                        ui.set_width(right_w - 40.0);
+                        ui.set_min_height(card_h - 40.0);
+                        ui.spacing_mut().item_spacing.y = 6.0;
+                        ui.horizontal(|ui| {
+                            ui.label(
+                                RichText::new("Project copies")
+                                    .font(heading(16.0))
+                                    .color(TEXT),
+                            );
+                            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                                let link = ui.add(
+                                    egui::Label::new(
+                                        RichText::new("Open Projects")
+                                            .font(regular(12.0))
+                                            .color(TEXT_2),
+                                    )
+                                    .sense(Sense::click()),
+                                );
+                                if link
+                                    .on_hover_cursor(egui::CursorIcon::PointingHand)
+                                    .clicked()
+                                {
+                                    goto = Some(View::Projects);
+                                }
                             });
                         });
-                        ui.add_space(2.0);
-                        ui.spacing_mut().item_spacing.y = 0.0;
-                        let now = SystemTime::now();
-                        for it in self.items.iter().take(rows) {
-                            let (rect, resp) = ui.allocate_exact_size(
-                                vec2(ui.available_width(), 43.0),
-                                Sense::click(),
+                        let older: usize = self.sprawl.iter().map(|g| g.older.len()).sum();
+                        let build: u64 = self.projects.iter().map(|p| p.artifact_bytes).sum();
+                        ui.label(
+                            RichText::new(if self.sprawl.is_empty() {
+                                format!(
+                                    "{} projects, no duplicate copies. {} sits in build folders.",
+                                    self.projects.len(),
+                                    human_bytes(build)
+                                )
+                            } else {
+                                format!(
+                                    "{} projects have older copies next to them.",
+                                    self.sprawl.len()
+                                )
+                            })
+                            .font(regular(13.0))
+                            .color(MUTED),
+                        );
+                        for g in self.sprawl.iter().take(if rows >= 4 { 3 } else { 2 }) {
+                            let (rect, _) = ui.allocate_exact_size(
+                                vec2(ui.available_width(), 32.0),
+                                Sense::hover(),
                             );
                             let p = ui.painter();
-                            p.hline(rect.x_range(), rect.top(), Stroke::new(1.0_f32, BORDER));
-                            p.rect_filled(
-                                Rect::from_center_size(
-                                    rect.left_center() + vec2(8.0, 0.0),
-                                    vec2(8.0, 8.0),
-                                ),
-                                Rounding::same(2.0),
-                                kind_color(it.c.kind),
-                            );
-                            let text_w = rect.width() - 24.0 - 190.0;
-                            let name = ellipsize(ui, &it.c.display_title(), semibold(13.0), text_w);
+                            p.rect_filled(rect, Rounding::same(R_CTRL), RAISED);
                             p.text(
-                                rect.left_center() + vec2(24.0, -8.0),
+                                rect.left_center() + vec2(12.0, 0.0),
                                 Align2::LEFT_CENTER,
-                                name,
-                                semibold(13.0),
-                                if resp.hovered() { Color32::WHITE } else { TEXT },
-                            );
-                            let path = ellipsize(ui, &short_path(&it.c.path), mono(11.0), text_w);
-                            p.text(
-                                rect.left_center() + vec2(24.0, 10.0),
-                                Align2::LEFT_CENTER,
-                                path,
-                                mono(11.0),
-                                MUTED,
-                            );
-                            p.text(
-                                rect.right_center() - vec2(4.0, 0.0),
-                                Align2::RIGHT_CENTER,
-                                human_bytes(it.c.size),
-                                heading(13.5),
+                                &g.base,
+                                mono(12.0),
                                 TEXT,
                             );
+                            let others: Vec<&str> =
+                                g.older.iter().map(|o| o.name.as_str()).collect();
+                            let rest = ellipsize(
+                                ui,
+                                &format!("+ {}", others.join(", ")),
+                                regular(12.0),
+                                rect.width() * 0.55,
+                            );
                             p.text(
-                                rect.right_center() - vec2(88.0, 0.0),
+                                rect.right_center() - vec2(12.0, 0.0),
                                 Align2::RIGHT_CENTER,
-                                format!("{} old", human_age(it.c.age_days(now))),
+                                rest,
                                 regular(12.0),
                                 MUTED,
                             );
-                            if resp.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
-                                goto = Some(View::Kind(it.c.kind));
-                            }
                         }
-                    });
-            });
-            // Project copies
-            ui.allocate_ui_with_layout(vec2(right_w, card_h + 8.0), Layout::top_down(Align::Min), |ui| {
-                card().show(ui, |ui| {
-                    ui.set_width(right_w - 40.0);
-                    ui.set_min_height(card_h - 40.0);
-                    ui.spacing_mut().item_spacing.y = 6.0;
-                    ui.horizontal(|ui| {
-                        ui.label(RichText::new("Project copies").font(heading(16.0)).color(TEXT));
-                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                            let link = ui.add(
-                                egui::Label::new(
-                                    RichText::new("Open Projects").font(regular(12.0)).color(TEXT_2),
-                                )
-                                .sense(Sense::click()),
-                            );
-                            if link.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
-                                goto = Some(View::Projects);
-                            }
-                        });
-                    });
-                    let older: usize = self.sprawl.iter().map(|g| g.older.len()).sum();
-                    let build: u64 = self.projects.iter().map(|p| p.artifact_bytes).sum();
-                    ui.label(
-                        RichText::new(if self.sprawl.is_empty() {
+                        let label = if older > 0 {
                             format!(
-                                "{} projects, no duplicate copies. {} sits in build folders.",
-                                self.projects.len(),
-                                human_bytes(build)
+                                "Archive {older} older {}",
+                                if older == 1 { "copy" } else { "copies" }
                             )
                         } else {
-                            format!(
-                                "{} projects have older copies next to them.",
-                                self.sprawl.len()
-                            )
-                        })
-                        .font(regular(13.0))
-                        .color(MUTED),
-                    );
-                    for g in self.sprawl.iter().take(if rows >= 4 { 3 } else { 2 }) {
-                        let (rect, _) =
-                            ui.allocate_exact_size(vec2(ui.available_width(), 32.0), Sense::hover());
-                        let p = ui.painter();
-                        p.rect_filled(rect, Rounding::same(R_CTRL), RAISED);
-                        p.text(
-                            rect.left_center() + vec2(12.0, 0.0),
-                            Align2::LEFT_CENTER,
-                            &g.base,
-                            mono(12.0),
-                            TEXT,
-                        );
-                        let others: Vec<&str> = g.older.iter().map(|o| o.name.as_str()).collect();
-                        let rest = ellipsize(
-                            ui,
-                            &format!("+ {}", others.join(", ")),
-                            regular(12.0),
-                            rect.width() * 0.55,
-                        );
-                        p.text(
-                            rect.right_center() - vec2(12.0, 0.0),
-                            Align2::RIGHT_CENTER,
-                            rest,
-                            regular(12.0),
-                            MUTED,
-                        );
-                    }
-                    let label = if older > 0 {
-                        format!("Archive {older} older {}", if older == 1 { "copy" } else { "copies" })
-                    } else {
-                        "Open Projects".to_string()
-                    };
-                    if secondary_button(ui, &label).clicked() {
-                        goto = Some(View::Projects);
-                    }
-                });
-            });
+                            "Open Projects".to_string()
+                        };
+                        if secondary_button(ui, &label).clicked() {
+                            goto = Some(View::Projects);
+                        }
+                    });
+                },
+            );
         });
         if let Some(v) = goto {
             self.view = v;
