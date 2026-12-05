@@ -1508,9 +1508,13 @@ impl FileCleanApp {
                         ui.add_space(12.0);
                     });
             });
-            ui.allocate_ui_with_layout(vec2(panel_w, avail.y), Layout::top_down(Align::Min), |ui| {
-                self.shot_details(ui, active, avail.y);
-            });
+            ui.allocate_ui_with_layout(
+                vec2(panel_w, avail.y),
+                Layout::top_down(Align::Min),
+                |ui| {
+                    self.shot_details(ui, active, avail.y);
+                },
+            );
         });
     }
 

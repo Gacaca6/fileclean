@@ -14,7 +14,13 @@ fn out_dir() -> PathBuf {
     dir
 }
 
+/// The software GPU (WARP) is not safe to drive from several test threads at
+/// once: parallel device creation crashed the process with an access
+/// violation. Render one screen at a time.
+static GPU: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 fn shoot(name: &str, setup: impl FnOnce(&mut FileCleanApp)) {
+    let _gpu = GPU.lock().unwrap_or_else(|e| e.into_inner());
     let mut app = FileCleanApp::new_demo();
     setup(&mut app);
     let mut harness = Harness::builder()

@@ -389,9 +389,11 @@ pub fn segmented(ui: &mut Ui, options: &[(String, usize)], selected: usize) -> O
     let parts: Vec<_> = options
         .iter()
         .map(|(label, n)| {
-            let g = ui
-                .painter()
-                .layout_no_wrap(label.clone(), label_font.clone(), Color32::PLACEHOLDER);
+            let g = ui.painter().layout_no_wrap(
+                label.clone(),
+                label_font.clone(),
+                Color32::PLACEHOLDER,
+            );
             let c = ui
                 .painter()
                 .layout_no_wrap(n.to_string(), count_font.clone(), MUTED);
