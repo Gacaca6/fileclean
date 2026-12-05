@@ -60,6 +60,7 @@ pub struct ScanReport {
 }
 
 const PROGRESS_EVERY: u64 = 256;
+const PROGRESS_INTERVAL: std::time::Duration = std::time::Duration::from_millis(150);
 
 /// Total size of a folder's files. Links are counted, never followed.
 pub fn dir_size(dir: &Path, cancel: &AtomicBool) -> u64 {
@@ -84,6 +85,9 @@ pub fn scan(
     mut on_event: impl FnMut(ScanEvent),
 ) -> ScanReport {
     let started = Instant::now();
+    // Progress goes out every PROGRESS_EVERY files and also at least every
+    // PROGRESS_INTERVAL, so long runs of folders never look frozen.
+    let mut last_progress = Instant::now();
     let guard = Guard::new(&opts.roots);
     let want = |k: Kind| opts.kinds.contains(&k);
     let mut report = ScanReport::default();
@@ -118,6 +122,14 @@ pub fn scan(
                 break 'roots;
             }
             let path = entry.path();
+            if last_progress.elapsed() >= PROGRESS_INTERVAL {
+                last_progress = Instant::now();
+                on_event(ScanEvent::Progress {
+                    files: report.stats.files,
+                    dirs: report.stats.dirs,
+                    current: path.to_path_buf(),
+                });
+            }
 
             // Symlinks and junctions: never followed, never classified.
             if entry.depth() > 0 && is_link(&entry) {
@@ -165,6 +177,7 @@ pub fn scan(
             }
             report.stats.files += 1;
             if report.stats.files % PROGRESS_EVERY == 0 {
+                last_progress = Instant::now();
                 on_event(ScanEvent::Progress {
                     files: report.stats.files,
                     dirs: report.stats.dirs,

@@ -275,6 +275,11 @@ fn generic_pasted_name(stem: &str) -> bool {
 }
 
 /// Screenshot detection: folder, name, pixel size, absence of camera data.
+/// Below this a picture is not listed as a screenshot at all.
+const SCREENSHOT_MIN_CONF: f32 = 0.3;
+/// Added when the image is exactly a common screen resolution.
+const SCREEN_SIZE_BONUS: f32 = 0.2;
+
 pub fn classify_screenshot(e: &FileEntry) -> Option<Candidate> {
     if !IMAGE_EXTS.contains(&e.ext.as_str()) {
         return None;
@@ -312,16 +317,23 @@ pub fn classify_screenshot(e: &FileEntry) -> Option<Candidate> {
         conf += 0.05;
     }
 
+    // Reading the header can add at most SCREEN_SIZE_BONUS. If the name and
+    // folder alone cannot reach the threshold even with it, stop here and
+    // skip the read: project folders hold thousands of web images.
+    if conf + SCREEN_SIZE_BONUS < SCREENSHOT_MIN_CONF {
+        return None;
+    }
+
     let mut dims = None;
     if !e.cloud_only {
-        // One read of the first 256 KB gives both the image size and any
+        // One read of the first 128 KB gives both the image size and any
         // EXIF block, without touching the file's last-access time.
-        if let Some(head) = read_head(e.path, 256 * 1024) {
+        if let Some(head) = read_head(e.path, 128 * 1024) {
             if let Ok(sz) = imagesize::blob_size(&head) {
                 let (w, h) = (sz.width as u32, sz.height as u32);
                 dims = Some((w, h));
                 if DISPLAY_SIZES.contains(&(w, h)) {
-                    conf += 0.2;
+                    conf += SCREEN_SIZE_BONUS;
                     reasons.push(format!("Exactly a screen resolution ({w}×{h})"));
                 }
             }
@@ -337,7 +349,7 @@ pub fn classify_screenshot(e: &FileEntry) -> Option<Candidate> {
         }
     }
 
-    if conf < 0.3 {
+    if conf < SCREENSHOT_MIN_CONF {
         return None;
     }
     let mut c = e.candidate(Kind::Screenshot, conf, reasons);
