@@ -213,9 +213,8 @@ pub fn scan(
             });
             // Pictures inside a code project (store screenshots, PWA
             // manifest images, docs) belong to it; they are not clutter.
-            let found = found.filter(|c| {
-                c.kind != Kind::Screenshot || lookup.project_of(path, root).is_none()
-            });
+            let found = found
+                .filter(|c| c.kind != Kind::Screenshot || lookup.project_of(path, root).is_none());
             if let Some(c) = found {
                 on_event(ScanEvent::Found(c.clone()));
                 report.candidates.push(c);
