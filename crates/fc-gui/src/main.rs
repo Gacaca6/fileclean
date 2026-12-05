@@ -1,6 +1,7 @@
 // No console window in release builds.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+use eframe::App as _;
 use fc_gui::{egui, FileCleanApp};
 use std::sync::Arc;
 
@@ -30,12 +31,34 @@ fn work_area() -> Option<(f32, f32)> {
     None
 }
 
+/// Opens the window maximised on its first frame. `with_maximized` on the
+/// viewport builder is not applied on every Windows setup; a viewport
+/// command after the window exists is.
+struct Launch {
+    app: FileCleanApp,
+    maximize: bool,
+}
+
+impl eframe::App for Launch {
+    fn update(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
+        if std::mem::take(&mut self.maximize) {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Maximized(true));
+        }
+        self.app.update(ctx, frame);
+    }
+
+    fn clear_color(&self, visuals: &egui::Visuals) -> [f32; 4] {
+        self.app.clear_color(visuals)
+    }
+}
+
 fn main() -> eframe::Result<()> {
     let demo = std::env::args().any(|a| a == "--demo");
-    // 1320×840 on screens with room for it; on smaller screens (such as a
-    // 1366×768 laptop) open maximised so nothing is cut off.
+    // 1320×840 on screens with room for it. On smaller screens (such as a
+    // 1366×768 laptop) open maximised, with a restored size that also fits.
     let preferred = egui::vec2(1320.0, 840.0);
     let min = egui::vec2(960.0, 600.0);
+    let mut maximize = false;
     let mut viewport = egui::ViewportBuilder::default()
         .with_title(if demo {
             "FileClean (demo)"
@@ -47,8 +70,12 @@ fn main() -> eframe::Result<()> {
         .with_icon(Arc::new(fc_gui::app_icon()));
     if let Some((w, h)) = work_area() {
         if preferred.x + 40.0 > w || preferred.y + 20.0 > h {
-            let fit = egui::vec2((w - 40.0).max(min.x), (h - 20.0).max(min.y));
-            viewport = viewport.with_inner_size(fit).with_maximized(true);
+            let fit = egui::vec2((w - 80.0).max(min.x), (h - 60.0).max(min.y));
+            viewport = viewport
+                .with_inner_size(fit)
+                .with_position([20.0, 10.0])
+                .with_maximized(true);
+            maximize = true;
         }
     }
     let options = eframe::NativeOptions {
@@ -59,11 +86,12 @@ fn main() -> eframe::Result<()> {
         "FileClean",
         options,
         Box::new(move |_cc| {
-            Ok(Box::new(if demo {
+            let app = if demo {
                 FileCleanApp::new_demo()
             } else {
                 FileCleanApp::new()
-            }))
+            };
+            Ok(Box::new(Launch { app, maximize }))
         }),
     )
 }
