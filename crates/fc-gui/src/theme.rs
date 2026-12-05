@@ -1,4 +1,6 @@
-//! "Midnight aurora" theme: deep navy surfaces, teal → violet accents.
+//! FileClean design system: ink neutrals, one ember brand colour (logo only)
+//! and muted category hues. Sora for headings and figures, Inter for text,
+//! JetBrains Mono for paths. Tokens match the design canvas.
 
 use eframe::egui::{
     self, Color32, FontData, FontDefinitions, FontFamily, FontId, Rounding, Stroke, TextStyle,
@@ -7,112 +9,136 @@ use eframe::egui::{
 use fc_core::Kind;
 use std::sync::Arc;
 
-pub const BG: Color32 = Color32::from_rgb(9, 12, 20);
-pub const SIDEBAR: Color32 = Color32::from_rgb(13, 17, 27);
-pub const CARD: Color32 = Color32::from_rgb(19, 25, 38);
-pub const CARD_HI: Color32 = Color32::from_rgb(26, 34, 51);
-pub const BORDER: Color32 = Color32::from_rgb(36, 46, 66);
-pub const TEXT: Color32 = Color32::from_rgb(230, 235, 245);
-pub const MUTED: Color32 = Color32::from_rgb(136, 150, 175);
-pub const FAINT: Color32 = Color32::from_rgb(88, 100, 124);
-pub const TEAL: Color32 = Color32::from_rgb(52, 212, 194);
-pub const VIOLET: Color32 = Color32::from_rgb(139, 124, 255);
-pub const AMBER: Color32 = Color32::from_rgb(245, 184, 75);
-pub const ROSE: Color32 = Color32::from_rgb(255, 92, 122);
-pub const GREEN: Color32 = Color32::from_rgb(61, 220, 151);
+// Ink scale (dark theme).
+pub const BG: Color32 = Color32::from_rgb(15, 17, 21); // ink-900
+pub const SURFACE: Color32 = Color32::from_rgb(22, 25, 32); // ink-850
+pub const RAISED: Color32 = Color32::from_rgb(28, 32, 41); // ink-800
+pub const RAISED_HI: Color32 = Color32::from_rgb(35, 40, 51);
+pub const BORDER: Color32 = Color32::from_rgb(39, 44, 55); // ink-700
+pub const BORDER_HI: Color32 = Color32::from_rgb(58, 64, 77); // ink-600
+pub const TEXT: Color32 = Color32::from_rgb(233, 235, 239); // ink-100
+pub const TEXT_2: Color32 = Color32::from_rgb(183, 188, 199); // ink-300
+pub const MUTED: Color32 = Color32::from_rgb(138, 145, 161); // ink-400
+pub const FAINT: Color32 = Color32::from_rgb(91, 98, 114); // ink-500
 
-pub const R_CARD: f32 = 16.0;
+/// Brand colour. Used for the logo only.
+pub const EMBER: Color32 = Color32::from_rgb(242, 85, 29);
+
+// Muted category and status hues (dark-theme values).
+pub const INSTALLER: Color32 = Color32::from_rgb(184, 138, 116);
+pub const SCREENSHOT: Color32 = Color32::from_rgb(138, 157, 189);
+pub const BUILD: Color32 = Color32::from_rgb(134, 175, 162);
+pub const WARN: Color32 = Color32::from_rgb(184, 160, 106);
+pub const DANGER: Color32 = Color32::from_rgb(217, 163, 165);
+pub const DANGER_LINE: Color32 = Color32::from_rgb(74, 52, 54);
+
+pub const R_PANEL: f32 = 20.0;
+pub const R_CARD: f32 = 14.0;
 pub const R_CTRL: f32 = 10.0;
+pub const R_CHIP: f32 = 6.0;
 
 pub fn kind_color(k: Kind) -> Color32 {
     match k {
-        Kind::Installer => VIOLET,
-        Kind::Screenshot => TEAL,
-        Kind::BuildArtifact => AMBER,
+        Kind::Installer => INSTALLER,
+        Kind::Screenshot => SCREENSHOT,
+        Kind::BuildArtifact => BUILD,
     }
 }
 
-pub fn kind_icon(k: Kind) -> &'static str {
-    match k {
-        Kind::Installer => "📦",
-        Kind::Screenshot => "🖼",
-        Kind::BuildArtifact => "🔨",
-    }
-}
-
-/// `color` at `alpha` (0–255), premultiplied correctly.
+/// `color` with alpha `a` (0–255).
 pub fn alpha(color: Color32, a: u8) -> Color32 {
     Color32::from_rgba_unmultiplied(color.r(), color.g(), color.b(), a)
 }
 
-pub fn semibold(size: f32) -> FontId {
-    FontId::new(size, FontFamily::Name("semibold".into()))
+fn family(name: &str) -> FontFamily {
+    FontFamily::Name(name.into())
 }
 
-pub fn bold(size: f32) -> FontId {
-    FontId::new(size, FontFamily::Name("bold".into()))
-}
-
+/// Inter 400.
 pub fn regular(size: f32) -> FontId {
     FontId::proportional(size)
 }
 
-/// Use Segoe UI from Windows when available (native look, zero added bytes);
-/// fall back to egui's bundled fonts elsewhere.
+/// Inter 500.
+pub fn medium(size: f32) -> FontId {
+    FontId::new(size, family("medium"))
+}
+
+/// Inter 600.
+pub fn semibold(size: f32) -> FontId {
+    FontId::new(size, family("semibold"))
+}
+
+/// Sora 600: titles, section headings and figures.
+pub fn heading(size: f32) -> FontId {
+    FontId::new(size, family("heading"))
+}
+
+/// Sora 700: the wordmark and the one large figure per screen.
+pub fn bold(size: f32) -> FontId {
+    FontId::new(size, family("bold"))
+}
+
+/// JetBrains Mono 400: paths, counts, versions.
+pub fn mono(size: f32) -> FontId {
+    FontId::monospace(size)
+}
+
+/// Fonts are embedded (OFL, see assets/fonts), so the app looks the same on
+/// every machine. egui's own fonts stay as fallbacks for rare glyphs.
 pub fn install_fonts(ctx: &egui::Context) {
     let mut fonts = FontDefinitions::default();
-    let fallback = fonts
+    let fallback_prop = fonts
         .families
         .get(&FontFamily::Proportional)
         .cloned()
         .unwrap_or_default();
+    let fallback_mono = fonts
+        .families
+        .get(&FontFamily::Monospace)
+        .cloned()
+        .unwrap_or_default();
 
-    let dir = std::env::var_os("WINDIR")
-        .map(std::path::PathBuf::from)
-        .unwrap_or_else(|| std::path::PathBuf::from(r"C:\Windows"))
-        .join("Fonts");
-    let mut load = |key: &str, file: &str| -> bool {
-        match std::fs::read(dir.join(file)) {
-            Ok(bytes) => {
-                fonts
-                    .font_data
-                    .insert(key.to_string(), Arc::new(FontData::from_owned(bytes)));
-                true
-            }
-            Err(_) => false,
-        }
-    };
-    let has_regular = load("segoe", "segoeui.ttf");
-    let has_semibold = load("segoe-sb", "seguisb.ttf");
-    let has_bold = load("segoe-b", "segoeuib.ttf");
+    let embedded: [(&str, &'static [u8]); 6] = [
+        ("inter", include_bytes!("../assets/fonts/Inter-Regular.ttf")),
+        ("inter-m", include_bytes!("../assets/fonts/Inter-Medium.ttf")),
+        ("inter-sb", include_bytes!("../assets/fonts/Inter-SemiBold.ttf")),
+        ("sora-sb", include_bytes!("../assets/fonts/Sora-SemiBold.ttf")),
+        ("sora-b", include_bytes!("../assets/fonts/Sora-Bold.ttf")),
+        (
+            "jbmono",
+            include_bytes!("../assets/fonts/JetBrainsMono-Regular.ttf"),
+        ),
+    ];
+    for (key, bytes) in embedded {
+        fonts
+            .font_data
+            .insert(key.to_string(), Arc::new(FontData::from_static(bytes)));
+    }
 
-    let with = |first: Option<&str>| {
-        let mut v: Vec<String> = first.map(|f| vec![f.to_string()]).unwrap_or_default();
-        v.extend(fallback.iter().cloned());
+    let chain = |first: &str, rest: &[String]| {
+        let mut v = vec![first.to_string()];
+        v.extend(rest.iter().cloned());
         v
     };
-    fonts.families.insert(
-        FontFamily::Proportional,
-        with(has_regular.then_some("segoe")),
-    );
-    fonts.families.insert(
-        FontFamily::Name("semibold".into()),
-        with(if has_semibold {
-            Some("segoe-sb")
-        } else {
-            has_regular.then_some("segoe")
-        }),
-    );
-    fonts.families.insert(
-        FontFamily::Name("bold".into()),
-        with(if has_bold {
-            Some("segoe-b")
-        } else if has_semibold {
-            Some("segoe-sb")
-        } else {
-            has_regular.then_some("segoe")
-        }),
-    );
+    fonts
+        .families
+        .insert(FontFamily::Proportional, chain("inter", &fallback_prop));
+    fonts
+        .families
+        .insert(FontFamily::Monospace, chain("jbmono", &fallback_mono));
+    fonts
+        .families
+        .insert(family("medium"), chain("inter-m", &fallback_prop));
+    fonts
+        .families
+        .insert(family("semibold"), chain("inter-sb", &fallback_prop));
+    fonts
+        .families
+        .insert(family("heading"), chain("sora-sb", &fallback_prop));
+    fonts
+        .families
+        .insert(family("bold"), chain("sora-b", &fallback_prop));
     ctx.set_fonts(fonts);
 }
 
@@ -123,15 +149,19 @@ pub fn apply(ctx: &egui::Context) {
     let mut style = (*ctx.style()).clone();
     let mut v = Visuals::dark();
     v.panel_fill = BG;
-    v.window_fill = CARD;
-    v.extreme_bg_color = Color32::from_rgb(12, 16, 26);
-    v.faint_bg_color = CARD;
-    v.window_rounding = Rounding::same(R_CARD);
-    v.window_stroke = Stroke::new(1.0_f32, BORDER);
-    v.selection.bg_fill = alpha(TEAL, 70);
-    v.selection.stroke = Stroke::new(1.0_f32, TEAL);
-    v.hyperlink_color = TEAL;
+    v.window_fill = SURFACE;
+    v.extreme_bg_color = BG;
+    v.faint_bg_color = SURFACE;
+    v.code_bg_color = RAISED;
+    v.window_rounding = Rounding::same(R_PANEL);
+    v.window_stroke = Stroke::new(1.0_f32, BORDER_HI);
+    v.menu_rounding = Rounding::same(R_CTRL);
+    v.selection.bg_fill = alpha(TEXT, 50);
+    v.selection.stroke = Stroke::new(1.0_f32, TEXT);
+    v.hyperlink_color = TEXT_2;
     v.override_text_color = None;
+    v.text_cursor.stroke = Stroke::new(1.5_f32, TEXT);
+    v.slider_trailing_fill = true;
 
     let w = &mut v.widgets;
     for wv in [
@@ -142,33 +172,36 @@ pub fn apply(ctx: &egui::Context) {
         &mut w.open,
     ] {
         wv.rounding = Rounding::same(R_CTRL);
+        wv.expansion = 0.0;
     }
     w.noninteractive.bg_stroke = Stroke::new(1.0_f32, BORDER);
-    w.noninteractive.fg_stroke = Stroke::new(1.0_f32, TEXT);
-    w.noninteractive.bg_fill = CARD;
-    w.inactive.bg_fill = CARD_HI;
-    w.inactive.weak_bg_fill = CARD_HI;
-    w.inactive.bg_stroke = Stroke::new(1.0_f32, BORDER);
+    w.noninteractive.fg_stroke = Stroke::new(1.0_f32, TEXT_2);
+    w.noninteractive.bg_fill = SURFACE;
+    w.noninteractive.weak_bg_fill = SURFACE;
+    w.inactive.bg_fill = RAISED;
+    w.inactive.weak_bg_fill = RAISED;
+    w.inactive.bg_stroke = Stroke::new(1.0_f32, BORDER_HI);
     w.inactive.fg_stroke = Stroke::new(1.0_f32, TEXT);
-    w.hovered.bg_fill = Color32::from_rgb(34, 45, 66);
-    w.hovered.weak_bg_fill = Color32::from_rgb(34, 45, 66);
-    w.hovered.bg_stroke = Stroke::new(1.0_f32, alpha(TEAL, 140));
-    w.hovered.fg_stroke = Stroke::new(1.5_f32, TEXT);
-    w.active.bg_fill = Color32::from_rgb(42, 54, 80);
-    w.active.weak_bg_fill = Color32::from_rgb(42, 54, 80);
-    w.active.bg_stroke = Stroke::new(1.0_f32, TEAL);
-    w.active.fg_stroke = Stroke::new(1.5_f32, TEXT);
+    w.hovered.bg_fill = RAISED_HI;
+    w.hovered.weak_bg_fill = RAISED_HI;
+    w.hovered.bg_stroke = Stroke::new(1.0_f32, MUTED);
+    w.hovered.fg_stroke = Stroke::new(1.0_f32, TEXT);
+    w.active.bg_fill = BORDER_HI;
+    w.active.weak_bg_fill = BORDER_HI;
+    w.active.bg_stroke = Stroke::new(1.0_f32, TEXT_2);
+    w.active.fg_stroke = Stroke::new(1.0_f32, TEXT);
+    w.open = w.active;
     style.visuals = v;
 
     style.spacing.item_spacing = egui::vec2(10.0, 8.0);
-    style.spacing.button_padding = egui::vec2(14.0, 7.0);
-    style.spacing.interact_size.y = 30.0;
+    style.spacing.button_padding = egui::vec2(14.0, 8.0);
+    style.spacing.interact_size.y = 32.0;
     style.text_styles = [
-        (TextStyle::Heading, semibold(26.0)),
-        (TextStyle::Body, regular(14.5)),
-        (TextStyle::Button, regular(14.5)),
+        (TextStyle::Heading, heading(26.0)),
+        (TextStyle::Body, regular(14.0)),
+        (TextStyle::Button, medium(13.5)),
         (TextStyle::Small, regular(12.0)),
-        (TextStyle::Monospace, FontId::monospace(13.0)),
+        (TextStyle::Monospace, mono(12.0)),
     ]
     .into();
     ctx.set_style_of(Theme::Dark, style);

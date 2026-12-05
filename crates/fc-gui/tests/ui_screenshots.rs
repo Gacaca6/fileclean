@@ -78,6 +78,13 @@ fn screenshot_confirm_permanent() {
 }
 
 #[test]
+fn screenshot_confirm_recycle() {
+    shoot("08-confirm-recycle", |a| {
+        a.modal = Some(Modal::ConfirmDelete(DeleteMode::RecycleBin));
+    });
+}
+
+#[test]
 fn screenshot_settings() {
     shoot("07-settings", |a| a.view = View::Settings);
 }

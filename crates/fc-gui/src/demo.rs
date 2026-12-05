@@ -349,11 +349,11 @@ pub fn fake_screenshot(seed: usize) -> ColorImage {
     let (w, h) = (384, 216);
     let mut r = Rng(0x9E37_79B9_7F4A_7C15 ^ ((seed as u64 + 1) * 0x1000_0001));
     let accents = [
-        rgb(52, 212, 194),
-        rgb(139, 124, 255),
-        rgb(245, 184, 75),
-        rgb(255, 92, 122),
-        rgb(96, 165, 250),
+        rgb(126, 166, 152),
+        rgb(138, 150, 190),
+        rgb(184, 160, 106),
+        rgb(190, 132, 132),
+        rgb(120, 150, 190),
     ];
     match seed % 5 {
         0 => {
