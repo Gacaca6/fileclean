@@ -24,18 +24,6 @@
   <div class="sky-glow"></div>
   <div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div><div class="cloud c4"></div>
 
-  <!-- far hills: behind the app window -->
-  <svg class="hills-back" viewBox="0 0 1600 520" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-    <defs>
-      <linearGradient id="hb1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9c3c4"/><stop offset="1" stop-color="#97a59f"/></linearGradient>
-      <linearGradient id="hb2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c2c08a"/><stop offset=".35" stop-color="#97a35f"/><stop offset="1" stop-color="#6c7e3b"/></linearGradient>
-      <linearGradient id="haze" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef0ec" stop-opacity="0"/><stop offset="1" stop-color="#eef0ec" stop-opacity=".55"/></linearGradient>
-    </defs>
-    <path fill="url(#hb1)" d="M0 170C150 120 260 70 420 92S700 190 860 160 1120 70 1290 82 1500 150 1600 120V520H0Z"/>
-    <rect y="80" width="1600" height="260" fill="url(#haze)"/>
-    <path fill="url(#hb2)" d="M0 300C180 230 330 210 520 252S820 330 1000 292 1300 206 1450 226 1560 260 1600 250V520H0Z"/>
-  </svg>
-  <div class="hills-back-fill"></div>
 
   <nav class="nav">
     <a href="#top" class="brand"><img src="img/logo.svg" alt="" width="28" height="28"><span>FileClean</span></a>
@@ -77,42 +65,9 @@
     </div>
   </div>
 
-  <!-- near hills: in front of the app window -->
-  <svg class="hills-front" viewBox="0 0 1600 700" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
-    <defs>
-      <filter id="soft" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="22"/></filter>
-      <filter id="softer" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="9"/></filter>
-      <linearGradient id="hf1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b3bb68"/><stop offset=".12" stop-color="#8ba64a"/><stop offset=".5" stop-color="#5b7f2e"/><stop offset="1" stop-color="#3c5c20"/></linearGradient>
-      <linearGradient id="hf2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#93b44f"/><stop offset=".16" stop-color="#5f8a2c"/><stop offset=".6" stop-color="#3f6521"/><stop offset="1" stop-color="#2b4917"/></linearGradient>
-      <linearGradient id="hf3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#86a83f"/><stop offset=".2" stop-color="#4e7826"/><stop offset="1" stop-color="#1e3a10"/></linearGradient>
-      <linearGradient id="mist" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f3ef" stop-opacity="0"/><stop offset=".5" stop-color="#f4f3ef" stop-opacity=".7"/><stop offset="1" stop-color="#f4f3ef"/></linearGradient>
-      <clipPath id="cp1"><path id="h1" d="M0 170C120 120 260 96 400 120S600 210 760 214 980 140 1120 118 1380 140 1600 180V700H0Z"/></clipPath>
-      <clipPath id="cp2"><path id="h2" d="M0 320C160 270 300 250 470 280S720 340 880 330 1160 260 1320 256 1540 280 1600 290V700H0Z"/></clipPath>
-      <clipPath id="cp3"><path id="h3" d="M0 452C200 410 380 400 560 430S900 482 1100 462 1460 410 1600 420V700H0Z"/></clipPath>
-    </defs>
-    <use href="#h1" fill="url(#hf1)"/>
-    <g clip-path="url(#cp1)">
-      <ellipse cx="330" cy="128" rx="230" ry="44" fill="#e9e59a" opacity=".32" filter="url(#soft)"/>
-      <ellipse cx="1180" cy="126" rx="260" ry="44" fill="#e9e59a" opacity=".3" filter="url(#soft)"/>
-      <ellipse cx="760" cy="300" rx="260" ry="70" fill="#2f4c19" opacity=".22" filter="url(#soft)"/>
-    </g>
-    <rect x="-40" y="250" width="1680" height="60" fill="#eef0e6" opacity=".32" filter="url(#soft)"/>
-    <use href="#h2" fill="url(#hf2)"/>
-    <g clip-path="url(#cp2)">
-      <ellipse cx="380" cy="276" rx="240" ry="40" fill="#d6e08a" opacity=".35" filter="url(#soft)"/>
-      <ellipse cx="1330" cy="266" rx="220" ry="40" fill="#d6e08a" opacity=".3" filter="url(#soft)"/>
-      <ellipse cx="900" cy="420" rx="300" ry="80" fill="#1f3a10" opacity=".22" filter="url(#soft)"/>
-    </g>
-    <rect x="-40" y="390" width="1680" height="60" fill="#eef0e6" opacity=".3" filter="url(#soft)"/>
-    <use href="#h3" fill="url(#hf3)"/>
-    <g clip-path="url(#cp3)">
-      <ellipse cx="560" cy="440" rx="300" ry="36" fill="#c4d982" opacity=".45" filter="url(#soft)"/>
-      <ellipse cx="1480" cy="424" rx="200" ry="34" fill="#c4d982" opacity=".4" filter="url(#soft)"/>
-    </g>
-    <ellipse cx="1240" cy="500" rx="420" ry="34" fill="#fff" opacity=".45" filter="url(#softer)"/>
-    <ellipse cx="260" cy="545" rx="380" ry="40" fill="#fff" opacity=".4" filter="url(#softer)"/>
-    <rect y="380" width="1600" height="320" fill="url(#mist)"/>
-  </svg>
+  <!-- hills: a real photo, cut out along its ridge so the app window rises from behind them.
+       Photo by Massimiliano Morosinotto on Unsplash (Unsplash License). -->
+  <img class="hills" src="img/hills-1600.webp" srcset="img/hills-1000.webp 1000w, img/hills-1600.webp 1600w, img/hills-2400.webp 2400w" sizes="(max-width: 700px) 700px, 100vw" width="1600" height="541" alt="" decoding="async">
   <div class="grain"></div>
 </header>
 
@@ -301,11 +256,7 @@
 <!-- ============ FINAL CTA ============ -->
 <section class="final">
   <div class="cloud c7"></div><div class="cloud c8"></div>
-  <svg class="final-hills" viewBox="0 0 1600 360" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-    <path fill="url(#hb1)" d="M0 120C200 70 380 60 560 100S900 170 1080 120 1420 50 1600 80V360H0Z"/>
-    <path fill="url(#hf1)" d="M0 200C220 150 440 160 680 200S1120 250 1340 200 1540 170 1600 176V360H0Z"/>
-    <path fill="url(#hf3)" d="M0 290C300 250 640 270 940 296S1400 290 1600 262V360H0Z"/>
-  </svg>
+  <img class="final-hills" src="img/hills-1600.webp" srcset="img/hills-1000.webp 1000w, img/hills-1600.webp 1600w, img/hills-2400.webp 2400w" sizes="(max-width: 700px) 700px, 100vw" width="1600" height="541" alt="" decoding="async">
   <div class="final-copy">
     <img class="final-logo" src="img/logo.svg" alt="" width="72" height="72">
     <h2 class="hand">Your Downloads folder<br>will thank you.</h2>

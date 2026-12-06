@@ -41,8 +41,6 @@ a { color: inherit; text-decoration: none; }
 .c4 { width: 420px; height: 80px; left: 6%; top: 46%; opacity: .45; animation-duration: 70s; }
 @keyframes drift { from { transform: translateX(-40px); } to { transform: translateX(60px); } }
 
-.hills-back { position: absolute; left: 0; right: 0; width: 100%; height: 520px; bottom: calc(var(--W) * .3 + 120px); }
-.hills-back-fill { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--W) * .3 + 122px); background: #6c7e3b; }
 .hero::after { content: ""; position: absolute; z-index: 4; left: 0; right: 0; bottom: 0; height: 200px; background: linear-gradient(rgba(244,243,239,0), var(--bg)); pointer-events: none; }
 
 .nav { position: relative; z-index: 5; max-width: 1180px; margin: 0 auto; padding: 18px 28px; display: flex; align-items: center; justify-content: space-between; }
@@ -80,7 +78,9 @@ a { color: inherit; text-decoration: none; }
 .wc b:nth-child(3)::before { content: "✕"; font-size: 11px; color: #bbb; }
 .win-hero { transform: perspective(1800px) rotateX(4deg); transform-origin: 50% 100%; }
 
-.hills-front { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; width: 100%; height: calc(var(--W) * .3 + 270px); pointer-events: none; }
+/* the photo's ridge sits --ground above the bottom of the hero, in front of the window */
+.hero { --ground: calc(var(--W) * .256 + 220px); }
+.hills { position: absolute; z-index: 3; left: 50%; top: calc(100% - var(--ground)); width: max(100vw, calc(var(--ground) * 3.1)); max-width: none; height: auto; transform: translateX(-50%); pointer-events: none; }
 .grain { position: absolute; inset: 0; z-index: 4; pointer-events: none; opacity: .18; mix-blend-mode: soft-light;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
 
@@ -227,7 +227,7 @@ h2.big { font-size: clamp(54px, 7.5vw, 96px); line-height: .86; font-weight: 700
   background: linear-gradient(180deg, var(--bg) 0%, #c8d0d3 18%, #a9bac6 46%, #e3d8bf 80%, #e9dcc2 100%); }
 .c7 { width: 60%; height: 120px; left: -8%; top: 28%; opacity: .55; }
 .c8 { width: 50%; height: 100px; right: -6%; top: 44%; opacity: .5; animation-duration: 80s; }
-.final-hills { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 260px; }
+.final-hills { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 200px; object-fit: cover; object-position: 50% 0; }
 .final-copy { position: relative; z-index: 2; }
 .final-logo { margin: 0 auto 20px; border-radius: 18px; box-shadow: 0 20px 40px -18px rgba(242,85,29,.6); }
 .final h2 { font-size: clamp(50px, 7vw, 92px); line-height: .88; font-weight: 700; color: #fff; text-shadow: 0 2px 24px rgba(60,80,100,.3); margin-bottom: 30px; }
@@ -268,9 +268,8 @@ h2.big { font-size: clamp(54px, 7.5vw, 96px); line-height: .86; font-weight: 700
   .hero-sub br { display: none; }
   .hero-stage { margin-top: 40px; padding-bottom: 120px; }
   .note-hero-l { display: none; }
-  .hills-front { height: calc(var(--W) * .22 + 130px); }
-  .hills-back { bottom: calc(var(--W) * .3 + 60px); }
-  .hills-back-fill { height: calc(var(--W) * .3 + 62px); }
+  .hero { --ground: calc(var(--W) * .2 + 120px); }
+  .hero::after { height: 110px; }
   .sec { padding-top: 90px; }
   .f-install li { font-size: 14px; }
   .foot { justify-content: center; text-align: center; }
