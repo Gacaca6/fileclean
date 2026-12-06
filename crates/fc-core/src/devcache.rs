@@ -422,7 +422,7 @@ pub fn inspect(spec: &CacheSpec, cancel: &AtomicBool) -> Option<DevCache> {
                 || min_age.is_zero()
         })
         .collect();
-    items.sort_by(|a, b| b.bytes.cmp(&a.bytes));
+    items.sort_by_key(|a| std::cmp::Reverse(a.bytes));
     let bytes = items.iter().map(|i| i.bytes).sum();
     if bytes == 0 {
         return None;
@@ -443,7 +443,7 @@ pub fn find_caches(cancel: &AtomicBool) -> Vec<DevCache> {
         .par_iter()
         .filter_map(|s| inspect(s, cancel))
         .collect();
-    v.sort_by(|a, b| b.bytes.cmp(&a.bytes));
+    v.sort_by_key(|a| std::cmp::Reverse(a.bytes));
     v
 }
 

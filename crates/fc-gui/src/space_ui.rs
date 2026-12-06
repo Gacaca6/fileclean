@@ -108,7 +108,7 @@ const MB: u64 = 1_000_000;
 fn dn(path: &str, own: u64, files: u64, system: bool, children: Vec<SpaceNode>) -> SpaceNode {
     let p = PathBuf::from(path);
     let mut children = children;
-    children.sort_by(|a, b| b.bytes.cmp(&a.bytes));
+    children.sort_by_key(|a| std::cmp::Reverse(a.bytes));
     SpaceNode {
         name: p
             .file_name()
@@ -185,7 +185,7 @@ fn demo_space() -> SpaceScan {
     );
     let home = dn(
         u,
-        1 * GB,
+        GB,
         800,
         false,
         vec![
@@ -353,7 +353,7 @@ fn demo_caches() -> Vec<DevCache> {
     .into_iter()
     .flatten()
     .collect();
-    v.sort_by(|a, b| b.bytes.cmp(&a.bytes));
+    v.sort_by_key(|a| std::cmp::Reverse(a.bytes));
     v
 }
 
@@ -1090,7 +1090,7 @@ impl FileCleanApp {
                 None => per.push((c.spec.name.as_str(), i.bytes)),
             }
         }
-        per.sort_by(|a, b| b.1.cmp(&a.1));
+        per.sort_by_key(|a| std::cmp::Reverse(a.1));
         ui.horizontal_top(|ui| {
             icon_tile(ui, 40.0, Icon::Trash, DANGER);
             ui.add_space(4.0);

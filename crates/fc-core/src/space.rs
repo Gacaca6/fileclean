@@ -61,7 +61,7 @@ impl SpaceNode {
         for c in &self.children {
             visit(c, &mut out);
         }
-        out.sort_by(|a, b| b.bytes.cmp(&a.bytes));
+        out.sort_by_key(|a| std::cmp::Reverse(a.bytes));
         out.truncate(n);
         out
     }
@@ -211,7 +211,7 @@ fn walk(path: PathBuf, ctx: &Ctx) -> SpaceNode {
             node.other_bytes += c.bytes;
         }
     }
-    node.children.sort_by(|a, b| b.bytes.cmp(&a.bytes));
+    node.children.sort_by_key(|a| std::cmp::Reverse(a.bytes));
     node
 }
 
