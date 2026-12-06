@@ -454,7 +454,10 @@ fn print_tree(n: &SpaceNode, total: u64, depth: usize, indent: usize) {
 fn cmd_space(path: Option<PathBuf>, depth: usize, top: usize, json: bool) -> Result<()> {
     let drives = sys::fixed_drives();
     let root = path
-        .or_else(|| std::env::var_os("SystemDrive").map(|d| PathBuf::from(d).join("\\")))
+        .or_else(|| {
+            std::env::var_os("SystemDrive")
+                .map(|d| PathBuf::from(format!("{}\\", d.to_string_lossy())))
+        })
         .or_else(|| drives.first().map(|d| d.root.clone()))
         .context("no drive to measure; pass a path")?;
     let progress = SpaceProgress::default();
