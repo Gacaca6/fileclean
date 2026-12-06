@@ -3,3 +3,4 @@
 fmt.patch
 **/tests/snapshots/**/*.new.png
 **/tests/snapshots/**/*.diff.png
+.claude/

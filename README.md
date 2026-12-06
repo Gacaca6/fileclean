@@ -4,6 +4,8 @@
 
 Written in Rust. One small native `.exe`, no runtime, no telemetry.
 
+**Website and download: [gacaca6.github.io/fileclean](https://gacaca6.github.io/fileclean/)**
+
 [![CI](https://github.com/Gacaca6/fileclean/actions/workflows/ci.yml/badge.svg)](https://github.com/Gacaca6/fileclean/actions/workflows/ci.yml)
 
 > Screenshots below are rendered by CI from the real app, using demo data.
