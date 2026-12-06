@@ -94,3 +94,22 @@ fn screenshot_confirm_recycle() {
 fn screenshot_settings() {
     shoot("07-settings", |a| a.view = View::Settings);
 }
+
+#[test]
+fn screenshot_space() {
+    shoot("09-space", |a| a.view = View::Space);
+}
+
+#[test]
+fn screenshot_dev_caches() {
+    shoot("10-dev-caches", |a| a.view = View::Caches);
+}
+
+#[test]
+fn screenshot_confirm_caches() {
+    shoot("11-confirm-caches", |a| {
+        a.view = View::Caches;
+        a.modal = Some(Modal::ConfirmCaches);
+        a.hold_preview = Some(0.4);
+    });
+}

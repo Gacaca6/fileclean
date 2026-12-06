@@ -22,6 +22,9 @@ use std::sync::mpsc::{channel, Receiver};
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
+#[path = "space_ui.rs"]
+pub mod space_ui;
+
 /// Seconds the "delete permanently" button must be held.
 pub const HOLD_SECS: f64 = 1.4;
 
@@ -32,6 +35,10 @@ pub enum View {
     Projects,
     Activity,
     Settings,
+    /// Where a drive's space went.
+    Space,
+    /// Developer caches.
+    Caches,
 }
 
 #[derive(Debug, Clone)]
@@ -45,6 +52,7 @@ pub struct Item {
 pub enum Modal {
     ConfirmDelete(DeleteMode),
     ConfirmArchive(usize),
+    ConfirmCaches,
 }
 
 /// List filter on the category screens.
@@ -112,6 +120,7 @@ pub struct FileCleanApp {
     demo_thumbs_loaded: bool,
     last_access_reliable: Option<bool>,
     exclude_text: String,
+    pub dev: space_ui::DevState,
 }
 
 impl Default for FileCleanApp {
@@ -157,6 +166,7 @@ impl FileCleanApp {
                 sys::last_access_tracking()
             },
             exclude_text,
+            dev: space_ui::DevState::default(),
         }
     }
 
@@ -179,6 +189,7 @@ impl FileCleanApp {
             stats: demo::stats(),
         };
         app.load_report(report);
+        app.dev = space_ui::DevState::demo();
         app
     }
 
@@ -391,6 +402,7 @@ impl FileCleanApp {
         journal: Option<PathBuf>,
         archive: bool,
     ) {
+        self.dev.forget(&outcome.done);
         let done: std::collections::HashSet<&PathBuf> = outcome.done.iter().collect();
         self.items.retain(|i| !done.contains(&i.c.path));
         if archive {
@@ -491,6 +503,7 @@ impl FileCleanApp {
             self.demo_thumbs_loaded = true;
         }
         self.poll(ctx);
+        self.dev_poll(ctx);
         self.thumbs.poll(ctx);
 
         self.sidebar(ctx);
@@ -511,6 +524,8 @@ impl FileCleanApp {
                     View::Projects => self.projects_view(ui),
                     View::Activity => self.activity_view(ui),
                     View::Settings => self.settings_view(ui),
+                    View::Space => self.space_view(ui),
+                    View::Caches => self.caches_view(ui),
                 }
             });
         self.modal_ui(ctx);
@@ -550,6 +565,11 @@ impl FileCleanApp {
                     let badge = self.stats.is_some().then_some(n);
                     self.nav_item(ui, kind_icon(k), k.label(), badge, View::Kind(k));
                 }
+                ui.add_space(16.0);
+                section_label(ui, "WHOLE PC");
+                self.nav_item(ui, Icon::Search, "Space", None, View::Space);
+                let cc = (!self.dev.caches.is_empty()).then_some(self.dev.caches.len());
+                self.nav_item(ui, Icon::Archive, "Dev caches", cc, View::Caches);
                 ui.add_space(16.0);
                 section_label(ui, "ORGANIZE");
                 let pc = (!self.projects.is_empty()).then_some(self.projects.len());
@@ -676,6 +696,14 @@ impl FileCleanApp {
             ),
             View::Activity => ("Activity", "Everything FileClean did, from its journal"),
             View::Settings => ("Settings", "Where to look and how careful to be"),
+            View::Space => (
+                "Space",
+                "Every folder on a drive, biggest first. Measuring changes nothing.",
+            ),
+            View::Caches => (
+                "Dev caches",
+                "Package caches, AI models, test browsers and editor junk your tools can rebuild",
+            ),
         };
         ui.horizontal(|ui| {
             ui.vertical(|ui| {
@@ -693,6 +721,10 @@ impl FileCleanApp {
                 }
             });
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                if matches!(self.view, View::Space | View::Caches) {
+                    self.dev_header_actions(ui);
+                    return;
+                }
                 match self.phase {
                     Phase::Scanning { .. } => {
                         if secondary_button(ui, "Stop scan").clicked() {
@@ -2449,6 +2481,7 @@ impl FileCleanApp {
                             });
                         });
                     }
+                    Modal::ConfirmCaches => self.caches_modal(ui, &mut confirmed, &mut close),
                     Modal::ConfirmArchive(g) => {
                         let Some(group) = self.sprawl.get(*g) else {
                             close = true;
@@ -2538,6 +2571,10 @@ impl FileCleanApp {
                         }
                         self.run_plan(ctx, plan, true);
                     }
+                }
+                Modal::ConfirmCaches => {
+                    let plan = self.caches_plan();
+                    self.run_plan(ctx, plan, false);
                 }
             }
         } else if close {

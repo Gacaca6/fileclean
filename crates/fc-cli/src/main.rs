@@ -97,6 +97,32 @@ enum Cmd {
         /// A specific journal file; defaults to the latest one with moves.
         journal: Option<PathBuf>,
     },
+    /// Show what is taking space on a drive or folder.
+    Space {
+        /// Drive or folder to measure (default: the system drive).
+        path: Option<PathBuf>,
+        /// How many folder levels to print.
+        #[arg(long, default_value_t = 2)]
+        depth: usize,
+        /// How many of the biggest folders to list.
+        #[arg(long, default_value_t = 15)]
+        top: usize,
+        #[arg(long)]
+        json: bool,
+    },
+    /// List developer caches (package caches, AI models, editor caches …) and clean them.
+    Caches {
+        #[arg(long)]
+        json: bool,
+        /// Ids to clean (see the list), or "recommended" for every cache that rebuilds itself.
+        #[arg(long, value_delimiter = ',')]
+        clean: Vec<String>,
+        /// Actually delete (permanently: caches in the Recycle Bin would still use the space).
+        #[arg(long)]
+        execute: bool,
+        #[arg(long)]
+        yes: bool,
+    },
     /// Show what FileClean knows about this machine.
     Doctor,
 }
@@ -114,6 +140,18 @@ fn main() -> Result<()> {
         Cmd::Projects { scan, json } => cmd_projects(scan, json),
         Cmd::Arrange { scan, execute, yes } => cmd_arrange(scan, execute, yes),
         Cmd::Undo { journal } => cmd_undo(journal),
+        Cmd::Space {
+            path,
+            depth,
+            top,
+            json,
+        } => cmd_space(path, depth, top, json),
+        Cmd::Caches {
+            json,
+            clean,
+            execute,
+            yes,
+        } => cmd_caches(json, clean, execute, yes),
         Cmd::Doctor => cmd_doctor(),
     }
 }
@@ -380,6 +418,183 @@ fn cmd_undo(path: Option<PathBuf>) -> Result<()> {
     for e in errors {
         println!("  could not restore: {e}");
     }
+    Ok(())
+}
+
+/// A copy of `n` with folders below `depth` levels dropped.
+fn trimmed(n: &SpaceNode, depth: usize) -> SpaceNode {
+    SpaceNode {
+        children: if depth == 0 {
+            Vec::new()
+        } else {
+            n.children.iter().map(|c| trimmed(c, depth - 1)).collect()
+        },
+        ..n.clone()
+    }
+}
+
+fn print_tree(n: &SpaceNode, total: u64, depth: usize, indent: usize) {
+    for c in &n.children {
+        if c.bytes * 200 < total {
+            continue; // under 0.5% of the drive
+        }
+        let tag = if c.system { "  (system)" } else { "" };
+        println!(
+            "{:>10}  {}{}{tag}",
+            human_bytes(c.bytes),
+            "  ".repeat(indent),
+            c.name
+        );
+        if depth > 1 {
+            print_tree(c, total, depth - 1, indent + 1);
+        }
+    }
+}
+
+fn cmd_space(path: Option<PathBuf>, depth: usize, top: usize, json: bool) -> Result<()> {
+    let drives = sys::fixed_drives();
+    let root = path
+        .or_else(|| std::env::var_os("SystemDrive").map(|d| PathBuf::from(d).join("\\")))
+        .or_else(|| drives.first().map(|d| d.root.clone()))
+        .context("no drive to measure; pass a path")?;
+    let progress = SpaceProgress::default();
+    let scan = scan_space(
+        &root,
+        &SpaceOptions::default(),
+        &AtomicBool::new(false),
+        &progress,
+    );
+    let disk = sys::disk_space(&root);
+    if json {
+        let out = serde_json::json!({
+            "path": root,
+            "disk": disk.map(|(total, free)| serde_json::json!({"total": total, "free": free})),
+            "drives": drives,
+            "stats": scan.stats,
+            "hotspots": scan.root.hotspots(top).iter().map(|n| serde_json::json!({
+                "path": n.path, "bytes": n.bytes, "files": n.files, "system": n.system,
+            })).collect::<Vec<_>>(),
+            "tree": trimmed(&scan.root, depth),
+        });
+        println!("{}", serde_json::to_string_pretty(&out)?);
+        return Ok(());
+    }
+    for d in &drives {
+        println!(
+            "{}  {} free of {}",
+            d.root.display(),
+            human_bytes(d.free),
+            human_bytes(d.total)
+        );
+    }
+    println!(
+        "\n{} in {} files under {} ({:.1} s, {} folders unreadable, {} links not followed)\n",
+        human_bytes(scan.root.bytes),
+        scan.stats.files,
+        root.display(),
+        scan.stats.elapsed_ms as f64 / 1000.0,
+        scan.stats.unreadable,
+        scan.stats.links_skipped
+    );
+    print_tree(&scan.root, scan.root.bytes.max(1), depth, 0);
+    println!("\nBiggest folders:");
+    for n in scan.root.hotspots(top) {
+        println!("{:>10}  {}", human_bytes(n.bytes), n.path.display());
+    }
+    Ok(())
+}
+
+fn cmd_caches(json: bool, clean: Vec<String>, execute_it: bool, yes: bool) -> Result<()> {
+    let caches = find_caches(&AtomicBool::new(false));
+    let now = SystemTime::now();
+    if json && clean.is_empty() {
+        println!("{}", serde_json::to_string_pretty(&caches)?);
+        return Ok(());
+    }
+    if clean.is_empty() {
+        let total: u64 = caches.iter().map(|c| c.bytes).sum();
+        println!("{} in developer caches\n", human_bytes(total));
+        for c in &caches {
+            let used = c
+                .last_used
+                .and_then(|t| now.duration_since(t).ok())
+                .map(|d| human_ago(d.as_secs_f64() / 86_400.0))
+                .unwrap_or_default();
+            let how = match c.spec.safety {
+                CacheSafety::Rebuilds => "rebuilds itself",
+                CacheSafety::Review => "review",
+                CacheSafety::UseTool => "use the tool",
+            };
+            println!(
+                "{:>10}  {:<16} {:<28} {:<16} {}",
+                human_bytes(c.bytes),
+                c.id(),
+                c.spec.name,
+                how,
+                used
+            );
+            if let Some(cmd) = &c.spec.command {
+                println!("{:>10}  {:<16} $ {cmd}", "", "");
+            }
+        }
+        println!("\nClean with: fileclean caches --clean <id>[,<id>] (or --clean recommended)");
+        return Ok(());
+    }
+    let want = |c: &DevCache| {
+        clean.iter().any(|w| {
+            w.eq_ignore_ascii_case(c.id())
+                || (w.eq_ignore_ascii_case("recommended") && c.spec.safety == CacheSafety::Rebuilds)
+        })
+    };
+    let chosen: Vec<&DevCache> = caches.iter().filter(|c| want(c)).collect();
+    for c in &chosen {
+        if !c.deletable() {
+            println!(
+                "{}: FileClean does not delete this. {}",
+                c.spec.name,
+                c.spec.command.as_deref().unwrap_or("")
+            );
+        }
+    }
+    let plan = devcache::plan_for(
+        chosen
+            .iter()
+            .flat_map(|c| c.items.iter().map(move |i| (*c, i))),
+    );
+    if plan.is_empty() {
+        println!("Nothing to clean.");
+        return Ok(());
+    }
+    println!(
+        "Plan: PERMANENTLY DELETE {} items ({}) from: {}",
+        plan.len(),
+        human_bytes(plan.total_bytes()),
+        chosen
+            .iter()
+            .filter(|c| c.deletable())
+            .map(|c| c.spec.name.as_str())
+            .collect::<Vec<_>>()
+            .join(", ")
+    );
+    if !execute_it {
+        println!("\nDry run — nothing was changed. Add --execute to do it.");
+        return Ok(());
+    }
+    if !yes
+        && !ask_yes(&format!(
+            "\nAbout to permanently delete {} items.",
+            plan.len()
+        ))?
+    {
+        bail!("cancelled");
+    }
+    let mut journal = Journal::create_in(&Journal::default_dir()).context("opening journal")?;
+    let out = execute(
+        plan.confirm(UserConfirmation::from_user_input()),
+        &mut journal,
+        |_, _, _| {},
+    );
+    print_outcome(&out, &journal);
     Ok(())
 }
 

@@ -11,6 +11,7 @@
 
 pub mod actions;
 pub mod classify;
+pub mod devcache;
 pub mod installed;
 pub mod journal;
 pub mod model;
@@ -19,6 +20,7 @@ pub mod projects;
 pub mod safety;
 pub mod scan;
 pub mod settings;
+pub mod space;
 pub mod sys;
 pub mod util;
 
@@ -26,6 +28,7 @@ pub use actions::{
     execute, ActionKind, ConfirmedPlan, DeleteMode, ExecutionPlan, Outcome, PlannedAction,
     UserConfirmation,
 };
+pub use devcache::{find_caches, CacheGroup, CacheItem, CacheSafety, DevCache};
 pub use installed::{InstalledApp, InstalledApps};
 pub use journal::{Journal, JournalEntry};
 pub use model::{Candidate, InstallStatus, Kind};
@@ -34,3 +37,4 @@ pub use projects::{find_sprawl, Project, SprawlGroup};
 pub use safety::Guard;
 pub use scan::{scan, ScanEvent, ScanOptions, ScanReport, ScanStats};
 pub use settings::Settings;
+pub use space::{scan_space, SpaceNode, SpaceOptions, SpaceProgress, SpaceScan};

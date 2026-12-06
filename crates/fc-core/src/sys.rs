@@ -88,6 +88,75 @@ pub fn is_reparse_link(path: &std::path::Path, md: &Metadata) -> bool {
     }
 }
 
+/// A local fixed disk and its space.
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct Drive {
+    /// `C:\`
+    pub root: PathBuf,
+    pub total: u64,
+    pub free: u64,
+}
+
+/// Space on the disk holding `path`, as `(total, free)` bytes.
+pub fn disk_space(path: &Path) -> Option<(u64, u64)> {
+    #[cfg(windows)]
+    {
+        use std::os::windows::ffi::OsStrExt;
+        #[link(name = "kernel32")]
+        extern "system" {
+            fn GetDiskFreeSpaceExW(
+                dir: *const u16,
+                free_to_caller: *mut u64,
+                total: *mut u64,
+                total_free: *mut u64,
+            ) -> i32;
+        }
+        let wide: Vec<u16> = path.as_os_str().encode_wide().chain(Some(0)).collect();
+        let (mut avail, mut total, mut free) = (0u64, 0u64, 0u64);
+        // SAFETY: `wide` is NUL-terminated and the out-pointers are valid.
+        let ok = unsafe { GetDiskFreeSpaceExW(wide.as_ptr(), &mut avail, &mut total, &mut free) };
+        (ok != 0).then_some((total, avail))
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = path;
+        None
+    }
+}
+
+/// Every local fixed disk (no USB sticks, network or optical drives).
+pub fn fixed_drives() -> Vec<Drive> {
+    #[cfg(windows)]
+    {
+        use std::os::windows::ffi::OsStrExt;
+        #[link(name = "kernel32")]
+        extern "system" {
+            fn GetLogicalDrives() -> u32;
+            fn GetDriveTypeW(root: *const u16) -> u32;
+        }
+        const DRIVE_FIXED: u32 = 3;
+        // SAFETY: no arguments; returns a bitmask of drive letters.
+        let mask = unsafe { GetLogicalDrives() };
+        (0..26u8)
+            .filter(|i| mask & (1 << i) != 0)
+            .filter_map(|i| {
+                let root = PathBuf::from(format!("{}:\\", (b'A' + i) as char));
+                let wide: Vec<u16> = root.as_os_str().encode_wide().chain(Some(0)).collect();
+                // SAFETY: `wide` is a NUL-terminated root path.
+                if unsafe { GetDriveTypeW(wide.as_ptr()) } != DRIVE_FIXED {
+                    return None;
+                }
+                let (total, free) = disk_space(&root)?;
+                Some(Drive { root, total, free })
+            })
+            .collect()
+    }
+    #[cfg(not(windows))]
+    {
+        Vec::new()
+    }
+}
+
 /// `(DisplayName, DisplayVersion)` of every program in the Uninstall keys.
 pub fn installed_programs() -> Vec<(String, Option<String>)> {
     #[cfg(windows)]

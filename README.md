@@ -23,6 +23,13 @@ Written in Rust. One small native `.exe`, no runtime, no telemetry.
 
 Every item shows **why** it was flagged. All thresholds are adjustable in Settings.
 
+### Whole PC (new in 0.2)
+
+- **Space**: measures every folder on a drive (in parallel, links never followed, cloud-only files count as 0) and shows a block map plus the biggest folders anywhere. Measuring changes nothing.
+- **Dev caches**: the places developer tools hide gigabytes, each with what it is, when it was last used, what happens after cleaning, and the tool's own command: npm, pnpm, Yarn, Bun, pip, uv, Cargo, Gradle, Maven, NuGet, Go, Dart/Flutter, Hugging Face, PyTorch, LM Studio and Ollama models, Playwright and Puppeteer browsers, Chrome and VS Code / Cursor / Windsurf / Trae / Qoder / Kiro / Antigravity caches, Android emulator snapshots and system images, Rust toolchains, WSL and Docker disks, VirtualBox VMs, Temp and crash dumps.
+  - Only caches that rebuild themselves are pre-selected. Models and SDK images are review-only. Virtual disks, Ollama models and Rust toolchains are never deleted by FileClean: it shows the tool's own command instead.
+  - Caches are deleted permanently, because in the Recycle Bin they would still use the space.
+
 | Installers | Screenshots |
 |---|---|
 | ![Installers](docs/screenshots/02-installers.png) | ![Screenshots](docs/screenshots/03-screenshots.png) |
@@ -65,6 +72,9 @@ fileclean clean --execute --permanent
 fileclean projects --root D:\dev     # project inventory + duplicate copies
 fileclean arrange --root D:\dev --execute   # archive older copies
 fileclean undo                       # put the last archive moves back
+fileclean space                      # what is using the system drive (add a path, --depth, --json)
+fileclean caches                     # developer caches and their clean commands
+fileclean caches --clean recommended # dry run; add --execute to delete
 fileclean doctor                     # what FileClean knows about this machine
 ```
 

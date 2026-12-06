@@ -70,3 +70,38 @@ fn doctor_runs() {
     assert!(out.status.success());
     assert!(String::from_utf8_lossy(&out.stdout).contains("Installed apps"));
 }
+
+#[test]
+fn space_json_measures_a_folder() {
+    let tmp = tempfile::tempdir().unwrap();
+    let big = tmp.path().join("big");
+    std::fs::create_dir_all(&big).unwrap();
+    std::fs::write(big.join("blob.bin"), vec![0u8; 9 * 1024 * 1024]).unwrap();
+    std::fs::write(tmp.path().join("small.txt"), b"hi").unwrap();
+    let out = bin()
+        .args(["space", "--json", "--depth", "1"])
+        .arg(tmp.path())
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(v["tree"]["bytes"], 9 * 1024 * 1024 + 2);
+    assert_eq!(v["tree"]["children"][0]["name"], "big");
+    assert_eq!(v["hotspots"][0]["bytes"], 9 * 1024 * 1024);
+}
+
+#[test]
+fn caches_lists_without_deleting() {
+    let out = bin().args(["caches", "--json"]).output().unwrap();
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert!(v.is_array());
+}
